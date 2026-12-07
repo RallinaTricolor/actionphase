@@ -83,6 +83,7 @@ func (gs *GameService) CreateGame(ctx context.Context, req core.CreateGameReques
 		"genre", req.Genre,
 		"is_anonymous", req.IsAnonymous,
 		"auto_accept_audience", req.AutoAcceptAudience,
+		"has_conversation_limit", req.MaxConversationParticipants != nil,
 		"has_schedule", req.CommonRoomOpenDay != nil,
 	)
 
@@ -137,26 +138,26 @@ func (gs *GameService) CreateGame(ctx context.Context, req core.CreateGameReques
 	}
 
 	game, err := queries.CreateGame(ctx, models.CreateGameParams{
-		Title:                   req.Title,
-		Description:             req.Description,
-		GmUserID:                req.GMUserID,
-		Genre:                   pgtype.Text{String: req.Genre, Valid: req.Genre != ""},
-		StartDate:               startDate,
-		EndDate:                 endDate,
-		RecruitmentDeadline:     recruitmentDeadline,
-		MaxPlayers:              pgtype.Int4{Int32: req.MaxPlayers, Valid: req.MaxPlayers > 0},
-		IsAnonymous:             req.IsAnonymous,
-		AutoAcceptAudience:      req.AutoAcceptAudience,
-		AllowGroupConversations: req.AllowGroupConversations,
-		PortraitAvatars:         req.PortraitAvatars,
-		ScoreboardEnabled:       req.ScoreboardEnabled,
-		BannerUrl:               bannerURL,
-		CommonRoomOpenDay:       openDay,
-		CommonRoomOpenTime:      openTime,
-		CommonRoomCloseDay:      closeDay,
-		CommonRoomCloseTime:     closeTime,
-		ScheduleTimezone:        scheduleTimezone,
-		CommunityID:             pgtype.Int4{Int32: req.CommunityID, Valid: true},
+		Title:                       req.Title,
+		Description:                 req.Description,
+		GmUserID:                    req.GMUserID,
+		Genre:                       pgtype.Text{String: req.Genre, Valid: req.Genre != ""},
+		StartDate:                   startDate,
+		EndDate:                     endDate,
+		RecruitmentDeadline:         recruitmentDeadline,
+		MaxPlayers:                  pgtype.Int4{Int32: req.MaxPlayers, Valid: req.MaxPlayers > 0},
+		IsAnonymous:                 req.IsAnonymous,
+		AutoAcceptAudience:          req.AutoAcceptAudience,
+		MaxConversationParticipants: int16PtrToInt2(req.MaxConversationParticipants),
+		PortraitAvatars:             req.PortraitAvatars,
+		ScoreboardEnabled:           req.ScoreboardEnabled,
+		BannerUrl:                   bannerURL,
+		CommonRoomOpenDay:           openDay,
+		CommonRoomOpenTime:          openTime,
+		CommonRoomCloseDay:          closeDay,
+		CommonRoomCloseTime:         closeTime,
+		ScheduleTimezone:            scheduleTimezone,
+		CommunityID:                 pgtype.Int4{Int32: req.CommunityID, Valid: true},
 	})
 
 	if err != nil {
@@ -553,26 +554,26 @@ func (gs *GameService) UpdateGame(ctx context.Context, req core.UpdateGameReques
 	)
 
 	updatedGame, err := queries.UpdateGame(ctx, models.UpdateGameParams{
-		ID:                      req.ID,
-		Title:                   req.Title,
-		Description:             req.Description,
-		Genre:                   pgtype.Text{String: req.Genre, Valid: req.Genre != ""},
-		StartDate:               startDate,
-		EndDate:                 endDate,
-		RecruitmentDeadline:     recruitmentDeadline,
-		MaxPlayers:              pgtype.Int4{Int32: req.MaxPlayers, Valid: req.MaxPlayers > 0},
-		IsAnonymous:             req.IsAnonymous,
-		AutoAcceptAudience:      req.AutoAcceptAudience,
-		AllowGroupConversations: req.AllowGroupConversations,
-		PortraitAvatars:         req.PortraitAvatars,
-		ScoreboardEnabled:       req.ScoreboardEnabled,
-		BannerUrl:               bannerURL,
-		CommonRoomOpenDay:       openDay,
-		CommonRoomOpenTime:      openTime,
-		CommonRoomCloseDay:      closeDay,
-		CommonRoomCloseTime:     closeTime,
-		ScheduleTimezone:        scheduleTimezone,
-		CommunityID:             communityID,
+		ID:                          req.ID,
+		Title:                       req.Title,
+		Description:                 req.Description,
+		Genre:                       pgtype.Text{String: req.Genre, Valid: req.Genre != ""},
+		StartDate:                   startDate,
+		EndDate:                     endDate,
+		RecruitmentDeadline:         recruitmentDeadline,
+		MaxPlayers:                  pgtype.Int4{Int32: req.MaxPlayers, Valid: req.MaxPlayers > 0},
+		IsAnonymous:                 req.IsAnonymous,
+		AutoAcceptAudience:          req.AutoAcceptAudience,
+		MaxConversationParticipants: int16PtrToInt2(req.MaxConversationParticipants),
+		PortraitAvatars:             req.PortraitAvatars,
+		ScoreboardEnabled:           req.ScoreboardEnabled,
+		BannerUrl:                   bannerURL,
+		CommonRoomOpenDay:           openDay,
+		CommonRoomOpenTime:          openTime,
+		CommonRoomCloseDay:          closeDay,
+		CommonRoomCloseTime:         closeTime,
+		ScheduleTimezone:            scheduleTimezone,
+		CommunityID:                 communityID,
 	})
 	if err != nil {
 		return nil, err
@@ -879,33 +880,33 @@ func (gs *GameService) getListingMetadata(ctx context.Context, queries *models.Q
 // enrichedGameFromRow converts DB row to EnrichedGameListItem
 func enrichedGameFromRow(row models.GetFilteredGamesRow) *core.EnrichedGameListItem {
 	return &core.EnrichedGameListItem{
-		ID:                      row.ID,
-		Title:                   row.Title,
-		Description:             row.Description,
-		GMUserID:                row.GmUserID,
-		GMUsername:              row.GmUsername,
-		State:                   row.State,
-		Genre:                   nullTextToStringPtr(row.Genre),
-		StartDate:               timestamptzToTimePtr(row.StartDate),
-		EndDate:                 timestamptzToTimePtr(row.EndDate),
-		RecruitmentDeadline:     timestamptzToTimePtr(row.RecruitmentDeadline),
-		MaxPlayers:              nullInt4ToInt32Ptr(row.MaxPlayers),
-		IsAnonymous:             row.IsAnonymous,
-		AutoAcceptAudience:      row.AutoAcceptAudience,
-		AllowGroupConversations: row.AllowGroupConversations,
-		PortraitAvatars:         row.PortraitAvatars,
-		BannerURL:               nullTextToStringPtr(row.BannerUrl),
-		CommunityID:             nullInt4ToInt32Ptr(row.CommunityID),
-		CommunityName:           nullTextToStringPtr(row.CommunityName),
-		CommunitySlug:           nullTextToStringPtr(row.CommunitySlug),
-		CreatedAt:               timestamptzToTime(row.CreatedAt),
-		UpdatedAt:               timestamptzToTime(row.UpdatedAt),
-		CurrentPlayers:          int32(row.CurrentPlayers),
-		UserRelationship:        interfaceToStringPtr(row.UserRelationship),
-		CurrentPhaseType:        interfaceToStringPtr(row.CurrentPhaseType),
-		CurrentPhaseDeadline:    timestamptzToTimePtr(row.CurrentPhaseDeadline),
-		DeadlineUrgency:         row.DeadlineUrgency,
-		HasRecentActivity:       row.HasRecentActivity,
+		ID:                          row.ID,
+		Title:                       row.Title,
+		Description:                 row.Description,
+		GMUserID:                    row.GmUserID,
+		GMUsername:                  row.GmUsername,
+		State:                       row.State,
+		Genre:                       nullTextToStringPtr(row.Genre),
+		StartDate:                   timestamptzToTimePtr(row.StartDate),
+		EndDate:                     timestamptzToTimePtr(row.EndDate),
+		RecruitmentDeadline:         timestamptzToTimePtr(row.RecruitmentDeadline),
+		MaxPlayers:                  nullInt4ToInt32Ptr(row.MaxPlayers),
+		IsAnonymous:                 row.IsAnonymous,
+		AutoAcceptAudience:          row.AutoAcceptAudience,
+		MaxConversationParticipants: nullInt2ToInt16Ptr(row.MaxConversationParticipants),
+		PortraitAvatars:             row.PortraitAvatars,
+		BannerURL:                   nullTextToStringPtr(row.BannerUrl),
+		CommunityID:                 nullInt4ToInt32Ptr(row.CommunityID),
+		CommunityName:               nullTextToStringPtr(row.CommunityName),
+		CommunitySlug:               nullTextToStringPtr(row.CommunitySlug),
+		CreatedAt:                   timestamptzToTime(row.CreatedAt),
+		UpdatedAt:                   timestamptzToTime(row.UpdatedAt),
+		CurrentPlayers:              int32(row.CurrentPlayers),
+		UserRelationship:            interfaceToStringPtr(row.UserRelationship),
+		CurrentPhaseType:            interfaceToStringPtr(row.CurrentPhaseType),
+		CurrentPhaseDeadline:        timestamptzToTimePtr(row.CurrentPhaseDeadline),
+		DeadlineUrgency:             row.DeadlineUrgency,
+		HasRecentActivity:           row.HasRecentActivity,
 	}
 }
 
@@ -929,6 +930,20 @@ func timestamptzToTimePtr(t pgtype.Timestamptz) *time.Time {
 		return &t.Time
 	}
 	return nil
+}
+
+func nullInt2ToInt16Ptr(i pgtype.Int2) *int16 {
+	if i.Valid {
+		return &i.Int16
+	}
+	return nil
+}
+
+func int16PtrToInt2(i *int16) pgtype.Int2 {
+	if i == nil {
+		return pgtype.Int2{}
+	}
+	return pgtype.Int2{Int16: *i, Valid: true}
 }
 
 func nullInt4ToInt32Ptr(i pgtype.Int4) *int32 {

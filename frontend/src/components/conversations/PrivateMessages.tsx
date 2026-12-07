@@ -15,14 +15,15 @@ interface PrivateMessagesProps {
   gameId: number;
   characters: Character[];
   isAnonymous: boolean;
-  allowGroupConversations: boolean;
+  /** The game's max_conversation_participants; undefined means no limit. */
+  maxConversationParticipants?: number;
   currentPhaseType?: string; // Current game phase type (common_room, action, results, etc.)
 }
 
 /**
  * Inner component that uses ConversationContext
  */
-function PrivateMessagesInner({ gameId, characters, isAnonymous, allowGroupConversations, currentPhaseType }: PrivateMessagesProps) {
+function PrivateMessagesInner({ gameId, characters, isAnonymous, maxConversationParticipants, currentPhaseType }: PrivateMessagesProps) {
   const [showNewConversationModal, setShowNewConversationModal] = useState(false);
   const [prefilledParticipantIds, setPrefilledParticipantIds] = useState<number[]>([]);
   const { allGameCharacters } = useGameContext();
@@ -236,7 +237,7 @@ function PrivateMessagesInner({ gameId, characters, isAnonymous, allowGroupConve
           characters={characters}
           allCharacters={allGameCharacters}
           isAnonymous={isAnonymous}
-          allowGroupConversations={allowGroupConversations}
+          maxParticipants={maxConversationParticipants}
           initialParticipantIds={prefilledParticipantIds}
           onClose={handleCloseNewConversationModal}
           onConversationCreated={handleConversationCreated}

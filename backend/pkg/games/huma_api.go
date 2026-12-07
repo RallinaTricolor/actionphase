@@ -155,6 +155,15 @@ func (h *Handler) requireLootTableInGame(ctx context.Context, tableID, gameID in
 	return nil
 }
 
+// int2Ptr maps a nullable SMALLINT to the pointer the wire uses, so NULL is an
+// absent key rather than 0.
+func int2Ptr(v pgtype.Int2) *int16 {
+	if !v.Valid {
+		return nil
+	}
+	return &v.Int16
+}
+
 // gameResponseFrom builds the payload the create and update endpoints share.
 // The chi handlers repeated this block five times; the shape was identical each
 // time, so a single builder cannot drift.
@@ -165,21 +174,21 @@ func (h *Handler) requireLootTableInGame(ctx context.Context, tableID, gameID in
 // UpdateGameState deliberately does NOT use this — see humaUpdateGameState.
 func gameResponseFrom(game *models.Game) *GameResponse {
 	resp := &GameResponse{
-		ID:                      game.ID,
-		Title:                   game.Title,
-		Description:             game.Description,
-		GMUserID:                game.GmUserID,
-		State:                   core.GameState(game.State),
-		IsAnonymous:             game.IsAnonymous,
-		AutoAcceptAudience:      game.AutoAcceptAudience,
-		AllowGroupConversations: game.AllowGroupConversations,
-		PortraitAvatars:         game.PortraitAvatars,
-		ShareGmBoard:            game.ShareGmBoard,
-		ScoreboardEnabled:       game.ScoreboardEnabled,
-		ScoreboardVisibility:    scoreboardVisibilityResponse(game.ScoreboardEnabled, game.Scoreboard),
-		CharacterSheet:          characterSheetResponse(game.CharacterSheet),
-		CreatedAt:               game.CreatedAt.Time,
-		UpdatedAt:               game.UpdatedAt.Time,
+		ID:                          game.ID,
+		Title:                       game.Title,
+		Description:                 game.Description,
+		GMUserID:                    game.GmUserID,
+		State:                       core.GameState(game.State),
+		IsAnonymous:                 game.IsAnonymous,
+		AutoAcceptAudience:          game.AutoAcceptAudience,
+		MaxConversationParticipants: int2Ptr(game.MaxConversationParticipants),
+		PortraitAvatars:             game.PortraitAvatars,
+		ShareGmBoard:                game.ShareGmBoard,
+		ScoreboardEnabled:           game.ScoreboardEnabled,
+		ScoreboardVisibility:        scoreboardVisibilityResponse(game.ScoreboardEnabled, game.Scoreboard),
+		CharacterSheet:              characterSheetResponse(game.CharacterSheet),
+		CreatedAt:                   game.CreatedAt.Time,
+		UpdatedAt:                   game.UpdatedAt.Time,
 	}
 
 	if game.Genre.Valid {
@@ -274,24 +283,25 @@ type tableScopedInput struct {
 // tightening: title 3-255 characters, description at least 10.
 
 type createGameBody struct {
-	Title                   string              `json:"title" minLength:"3" maxLength:"255"`
-	Description             string              `json:"description" minLength:"10"`
-	Genre                   string              `json:"genre,omitempty" required:"false"`
-	StartDate               *core.LocalDateTime `json:"start_date,omitempty" required:"false"`
-	EndDate                 *core.LocalDateTime `json:"end_date,omitempty" required:"false"`
-	RecruitmentDeadline     *core.LocalDateTime `json:"recruitment_deadline,omitempty" required:"false"`
-	MaxPlayers              int32               `json:"max_players,omitempty" required:"false"`
-	IsAnonymous             bool                `json:"is_anonymous,omitempty" required:"false"`
-	AutoAcceptAudience      bool                `json:"auto_accept_audience,omitempty" required:"false"`
-	AllowGroupConversations bool                `json:"allow_group_conversations,omitempty" required:"false"`
-	PortraitAvatars         bool                `json:"portrait_avatars,omitempty" required:"false"`
-	ScoreboardEnabled       bool                `json:"scoreboard_enabled,omitempty" required:"false"`
-	BannerURL               *string             `json:"banner_url,omitempty" required:"false"`
-	CommonRoomOpenDay       *int16              `json:"common_room_open_day,omitempty" required:"false" minimum:"0" maximum:"6"`
-	CommonRoomOpenTime      *string             `json:"common_room_open_time,omitempty" required:"false"`
-	CommonRoomCloseDay      *int16              `json:"common_room_close_day,omitempty" required:"false" minimum:"0" maximum:"6"`
-	CommonRoomCloseTime     *string             `json:"common_room_close_time,omitempty" required:"false"`
-	ScheduleTimezone        *string             `json:"schedule_timezone,omitempty" required:"false"`
+	Title               string              `json:"title" minLength:"3" maxLength:"255"`
+	Description         string              `json:"description" minLength:"10"`
+	Genre               string              `json:"genre,omitempty" required:"false"`
+	StartDate           *core.LocalDateTime `json:"start_date,omitempty" required:"false"`
+	EndDate             *core.LocalDateTime `json:"end_date,omitempty" required:"false"`
+	RecruitmentDeadline *core.LocalDateTime `json:"recruitment_deadline,omitempty" required:"false"`
+	MaxPlayers          int32               `json:"max_players,omitempty" required:"false"`
+	IsAnonymous         bool                `json:"is_anonymous,omitempty" required:"false"`
+	AutoAcceptAudience  bool                `json:"auto_accept_audience,omitempty" required:"false"`
+	// Absent means no limit. Counts characters, the creator's own included.
+	MaxConversationParticipants *int16  `json:"max_conversation_participants,omitempty" required:"false" minimum:"2" maximum:"10" doc:"Most characters one private conversation may name, the creator's own included. Absent means no limit."`
+	PortraitAvatars             bool    `json:"portrait_avatars,omitempty" required:"false"`
+	ScoreboardEnabled           bool    `json:"scoreboard_enabled,omitempty" required:"false"`
+	BannerURL                   *string `json:"banner_url,omitempty" required:"false"`
+	CommonRoomOpenDay           *int16  `json:"common_room_open_day,omitempty" required:"false" minimum:"0" maximum:"6"`
+	CommonRoomOpenTime          *string `json:"common_room_open_time,omitempty" required:"false"`
+	CommonRoomCloseDay          *int16  `json:"common_room_close_day,omitempty" required:"false" minimum:"0" maximum:"6"`
+	CommonRoomCloseTime         *string `json:"common_room_close_time,omitempty" required:"false"`
+	ScheduleTimezone            *string `json:"schedule_timezone,omitempty" required:"false"`
 	// Required: every new game belongs to a community (req 5). minimum:"1"
 	// rejects the zero value, which would otherwise pass as "present".
 	CommunityID int32 `json:"community_id" required:"true" minimum:"1"`
@@ -320,18 +330,19 @@ type updateGameBody struct {
 	MaxPlayers          int32      `json:"max_players,omitempty" required:"false"`
 	// A POINTER, unlike most of this body: absent means "leave the community
 	// alone", not "clear it". Only honoured while the game is in setup.
-	CommunityID             *int32  `json:"community_id,omitempty" required:"false" minimum:"1"`
-	IsAnonymous             bool    `json:"is_anonymous,omitempty" required:"false"`
-	AutoAcceptAudience      bool    `json:"auto_accept_audience,omitempty" required:"false"`
-	AllowGroupConversations bool    `json:"allow_group_conversations,omitempty" required:"false"`
-	PortraitAvatars         bool    `json:"portrait_avatars,omitempty" required:"false"`
-	ScoreboardEnabled       bool    `json:"scoreboard_enabled,omitempty" required:"false"`
-	BannerURL               *string `json:"banner_url,omitempty" required:"false"`
-	CommonRoomOpenDay       *int16  `json:"common_room_open_day,omitempty" required:"false" minimum:"0" maximum:"6"`
-	CommonRoomOpenTime      *string `json:"common_room_open_time,omitempty" required:"false"`
-	CommonRoomCloseDay      *int16  `json:"common_room_close_day,omitempty" required:"false" minimum:"0" maximum:"6"`
-	CommonRoomCloseTime     *string `json:"common_room_close_time,omitempty" required:"false"`
-	ScheduleTimezone        *string `json:"schedule_timezone,omitempty" required:"false"`
+	CommunityID        *int32 `json:"community_id,omitempty" required:"false" minimum:"1"`
+	IsAnonymous        bool   `json:"is_anonymous,omitempty" required:"false"`
+	AutoAcceptAudience bool   `json:"auto_accept_audience,omitempty" required:"false"`
+	// Absent means no limit. Counts characters, the creator's own included.
+	MaxConversationParticipants *int16  `json:"max_conversation_participants,omitempty" required:"false" minimum:"2" maximum:"10" doc:"Most characters one private conversation may name, the creator's own included. Absent means no limit."`
+	PortraitAvatars             bool    `json:"portrait_avatars,omitempty" required:"false"`
+	ScoreboardEnabled           bool    `json:"scoreboard_enabled,omitempty" required:"false"`
+	BannerURL                   *string `json:"banner_url,omitempty" required:"false"`
+	CommonRoomOpenDay           *int16  `json:"common_room_open_day,omitempty" required:"false" minimum:"0" maximum:"6"`
+	CommonRoomOpenTime          *string `json:"common_room_open_time,omitempty" required:"false"`
+	CommonRoomCloseDay          *int16  `json:"common_room_close_day,omitempty" required:"false" minimum:"0" maximum:"6"`
+	CommonRoomCloseTime         *string `json:"common_room_close_time,omitempty" required:"false"`
+	ScheduleTimezone            *string `json:"schedule_timezone,omitempty" required:"false"`
 	// No character_sheet: the layout has its own endpoint and editor, so a
 	// settings save can never reset it.
 
@@ -722,26 +733,26 @@ func (h *Handler) humaCreateGame(ctx context.Context, in *createGameInput) (*gam
 	h.App.ObsLogger.Info(ctx, "Authenticated user for game creation", "user_id", userID)
 
 	game, err := h.GameService.CreateGame(ctx, core.CreateGameRequest{
-		Title:                   in.Body.Title,
-		Description:             in.Body.Description,
-		GMUserID:                userID,
-		Genre:                   in.Body.Genre,
-		StartDate:               in.Body.StartDate.ToTimePtr(),
-		EndDate:                 in.Body.EndDate.ToTimePtr(),
-		RecruitmentDeadline:     in.Body.RecruitmentDeadline.ToTimePtr(),
-		MaxPlayers:              in.Body.MaxPlayers,
-		IsAnonymous:             in.Body.IsAnonymous,
-		AutoAcceptAudience:      in.Body.AutoAcceptAudience,
-		AllowGroupConversations: in.Body.AllowGroupConversations,
-		PortraitAvatars:         in.Body.PortraitAvatars,
-		ScoreboardEnabled:       in.Body.ScoreboardEnabled,
-		BannerURL:               in.Body.BannerURL,
-		CommonRoomOpenDay:       in.Body.CommonRoomOpenDay,
-		CommonRoomOpenTime:      in.Body.CommonRoomOpenTime,
-		CommonRoomCloseDay:      in.Body.CommonRoomCloseDay,
-		CommonRoomCloseTime:     in.Body.CommonRoomCloseTime,
-		ScheduleTimezone:        in.Body.ScheduleTimezone,
-		CommunityID:             in.Body.CommunityID,
+		Title:                       in.Body.Title,
+		Description:                 in.Body.Description,
+		GMUserID:                    userID,
+		Genre:                       in.Body.Genre,
+		StartDate:                   in.Body.StartDate.ToTimePtr(),
+		EndDate:                     in.Body.EndDate.ToTimePtr(),
+		RecruitmentDeadline:         in.Body.RecruitmentDeadline.ToTimePtr(),
+		MaxPlayers:                  in.Body.MaxPlayers,
+		IsAnonymous:                 in.Body.IsAnonymous,
+		AutoAcceptAudience:          in.Body.AutoAcceptAudience,
+		MaxConversationParticipants: in.Body.MaxConversationParticipants,
+		PortraitAvatars:             in.Body.PortraitAvatars,
+		ScoreboardEnabled:           in.Body.ScoreboardEnabled,
+		BannerURL:                   in.Body.BannerURL,
+		CommonRoomOpenDay:           in.Body.CommonRoomOpenDay,
+		CommonRoomOpenTime:          in.Body.CommonRoomOpenTime,
+		CommonRoomCloseDay:          in.Body.CommonRoomCloseDay,
+		CommonRoomCloseTime:         in.Body.CommonRoomCloseTime,
+		ScheduleTimezone:            in.Body.ScheduleTimezone,
+		CommunityID:                 in.Body.CommunityID,
 	})
 	if err != nil {
 		h.App.Observability.OTELMetrics.RecordGameCreateError(ctx)
@@ -807,21 +818,21 @@ func (h *Handler) gameWithDetailsFor(ctx context.Context) (*gameWithDetailsOutpu
 
 	resp := &GameWithDetailsResponse{
 		GameResponse: GameResponse{
-			ID:                      game.ID,
-			Title:                   game.Title,
-			Description:             game.Description,
-			GMUserID:                game.GmUserID,
-			State:                   core.GameState(game.State),
-			IsAnonymous:             game.IsAnonymous,
-			AutoAcceptAudience:      game.AutoAcceptAudience,
-			AllowGroupConversations: game.AllowGroupConversations,
-			PortraitAvatars:         game.PortraitAvatars,
-			ShareGmBoard:            game.ShareGmBoard,
-			ScoreboardEnabled:       game.ScoreboardEnabled,
-			ScoreboardVisibility:    scoreboardVisibilityResponse(game.ScoreboardEnabled, game.Scoreboard),
-			CharacterSheet:          characterSheetResponse(game.CharacterSheet),
-			CreatedAt:               game.CreatedAt.Time,
-			UpdatedAt:               game.UpdatedAt.Time,
+			ID:                          game.ID,
+			Title:                       game.Title,
+			Description:                 game.Description,
+			GMUserID:                    game.GmUserID,
+			State:                       core.GameState(game.State),
+			IsAnonymous:                 game.IsAnonymous,
+			AutoAcceptAudience:          game.AutoAcceptAudience,
+			MaxConversationParticipants: int2Ptr(game.MaxConversationParticipants),
+			PortraitAvatars:             game.PortraitAvatars,
+			ShareGmBoard:                game.ShareGmBoard,
+			ScoreboardEnabled:           game.ScoreboardEnabled,
+			ScoreboardVisibility:        scoreboardVisibilityResponse(game.ScoreboardEnabled, game.Scoreboard),
+			CharacterSheet:              characterSheetResponse(game.CharacterSheet),
+			CreatedAt:                   game.CreatedAt.Time,
+			UpdatedAt:                   game.UpdatedAt.Time,
 		},
 		CurrentPlayers: game.CurrentPlayers,
 	}
@@ -900,26 +911,26 @@ func (h *Handler) humaUpdateGame(ctx context.Context, in *updateGameInput) (*gam
 	}
 
 	updatedGame, err := h.GameService.UpdateGame(ctx, core.UpdateGameRequest{
-		ID:                      game.ID,
-		Title:                   in.Body.Title,
-		Description:             in.Body.Description,
-		Genre:                   in.Body.Genre,
-		StartDate:               in.Body.StartDate,
-		EndDate:                 in.Body.EndDate,
-		RecruitmentDeadline:     in.Body.RecruitmentDeadline,
-		MaxPlayers:              in.Body.MaxPlayers,
-		CommunityID:             in.Body.CommunityID,
-		IsAnonymous:             in.Body.IsAnonymous,
-		AutoAcceptAudience:      in.Body.AutoAcceptAudience,
-		AllowGroupConversations: in.Body.AllowGroupConversations,
-		PortraitAvatars:         in.Body.PortraitAvatars,
-		ScoreboardEnabled:       in.Body.ScoreboardEnabled,
-		BannerURL:               in.Body.BannerURL,
-		CommonRoomOpenDay:       in.Body.CommonRoomOpenDay,
-		CommonRoomOpenTime:      in.Body.CommonRoomOpenTime,
-		CommonRoomCloseDay:      in.Body.CommonRoomCloseDay,
-		CommonRoomCloseTime:     in.Body.CommonRoomCloseTime,
-		ScheduleTimezone:        in.Body.ScheduleTimezone,
+		ID:                          game.ID,
+		Title:                       in.Body.Title,
+		Description:                 in.Body.Description,
+		Genre:                       in.Body.Genre,
+		StartDate:                   in.Body.StartDate,
+		EndDate:                     in.Body.EndDate,
+		RecruitmentDeadline:         in.Body.RecruitmentDeadline,
+		MaxPlayers:                  in.Body.MaxPlayers,
+		CommunityID:                 in.Body.CommunityID,
+		IsAnonymous:                 in.Body.IsAnonymous,
+		AutoAcceptAudience:          in.Body.AutoAcceptAudience,
+		MaxConversationParticipants: in.Body.MaxConversationParticipants,
+		PortraitAvatars:             in.Body.PortraitAvatars,
+		ScoreboardEnabled:           in.Body.ScoreboardEnabled,
+		BannerURL:                   in.Body.BannerURL,
+		CommonRoomOpenDay:           in.Body.CommonRoomOpenDay,
+		CommonRoomOpenTime:          in.Body.CommonRoomOpenTime,
+		CommonRoomCloseDay:          in.Body.CommonRoomCloseDay,
+		CommonRoomCloseTime:         in.Body.CommonRoomCloseTime,
+		ScheduleTimezone:            in.Body.ScheduleTimezone,
 	})
 	if err != nil {
 		// Community problems are the caller's mistake, not a server fault.
@@ -1205,30 +1216,30 @@ func (h *Handler) humaGetFilteredGames(ctx context.Context, in *filteredGamesInp
 
 	for i, game := range result.Games {
 		response.Games[i] = &EnrichedGameListItemResponse{
-			ID:                      game.ID,
-			Title:                   game.Title,
-			Description:             game.Description,
-			GMUserID:                game.GMUserID,
-			GMUsername:              game.GMUsername,
-			State:                   core.GameState(game.State),
-			Genre:                   game.Genre,
-			StartDate:               game.StartDate,
-			EndDate:                 game.EndDate,
-			RecruitmentDeadline:     game.RecruitmentDeadline,
-			MaxPlayers:              game.MaxPlayers,
-			IsAnonymous:             game.IsAnonymous,
-			AutoAcceptAudience:      game.AutoAcceptAudience,
-			AllowGroupConversations: game.AllowGroupConversations,
-			PortraitAvatars:         game.PortraitAvatars,
-			BannerURL:               game.BannerURL,
-			CreatedAt:               game.CreatedAt,
-			UpdatedAt:               game.UpdatedAt,
-			CurrentPlayers:          game.CurrentPlayers,
-			UserRelationship:        game.UserRelationship,
-			CurrentPhaseType:        game.CurrentPhaseType,
-			CurrentPhaseDeadline:    game.CurrentPhaseDeadline,
-			DeadlineUrgency:         game.DeadlineUrgency,
-			HasRecentActivity:       game.HasRecentActivity,
+			ID:                          game.ID,
+			Title:                       game.Title,
+			Description:                 game.Description,
+			GMUserID:                    game.GMUserID,
+			GMUsername:                  game.GMUsername,
+			State:                       core.GameState(game.State),
+			Genre:                       game.Genre,
+			StartDate:                   game.StartDate,
+			EndDate:                     game.EndDate,
+			RecruitmentDeadline:         game.RecruitmentDeadline,
+			MaxPlayers:                  game.MaxPlayers,
+			IsAnonymous:                 game.IsAnonymous,
+			AutoAcceptAudience:          game.AutoAcceptAudience,
+			MaxConversationParticipants: game.MaxConversationParticipants,
+			PortraitAvatars:             game.PortraitAvatars,
+			BannerURL:                   game.BannerURL,
+			CreatedAt:                   game.CreatedAt,
+			UpdatedAt:                   game.UpdatedAt,
+			CurrentPlayers:              game.CurrentPlayers,
+			UserRelationship:            game.UserRelationship,
+			CurrentPhaseType:            game.CurrentPhaseType,
+			CurrentPhaseDeadline:        game.CurrentPhaseDeadline,
+			DeadlineUrgency:             game.DeadlineUrgency,
+			HasRecentActivity:           game.HasRecentActivity,
 		}
 	}
 

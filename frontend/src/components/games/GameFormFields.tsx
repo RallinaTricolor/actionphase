@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Input, Textarea, DateTimeInput, Checkbox, Radio, Select } from '@/components/ui';
+import { Input, Textarea, DateTimeInput, Checkbox, Radio, Select, Slider, Toggle } from '@/components/ui';
 import { HelpTooltip } from '@/components/ui/HelpTooltip';
 import { TabNavigation } from '@/components/layout/TabNavigation';
 import { GAME_FORM_TABS } from './gameFormTabs';
@@ -22,7 +22,11 @@ export interface GameFormData {
   end_date: string;
   is_anonymous?: boolean;
   auto_accept_audience?: boolean;
-  allow_group_conversations?: boolean;
+  /**
+   * Most characters one private conversation may name, the creator's own
+   * included. '' means no limit; otherwise 2-10.
+   */
+  max_conversation_participants: number | '';
   portrait_avatars?: boolean;
   scoreboard_enabled?: boolean;
   common_room_open_day: number | '';
@@ -30,6 +34,10 @@ export interface GameFormData {
   common_room_close_day: number | '';
   common_room_close_time: string;
 }
+
+// Mirror the CHECK constraint and schema bounds on max_conversation_participants.
+const MIN_CONVERSATION_PARTICIPANTS = 2;
+const MAX_CONVERSATION_PARTICIPANTS = 10;
 
 interface GameFormFieldsProps {
   formData: GameFormData;
@@ -308,13 +316,31 @@ export const GameFormFields = ({ formData, onChange, bannerUpload, activeTab, on
           onChange={(e) => onChange('auto_accept_audience', e.target.checked)}
         />
 
-        <Checkbox
-          id="allow_group_conversations"
-          label="Allow Group Conversations"
-          helpText="Players can create private message threads with 3 or more participants. When disabled, private messages are limited to two people only."
-          checked={formData.allow_group_conversations ?? true}
-          onChange={(e) => onChange('allow_group_conversations', e.target.checked)}
-        />
+        <div className="space-y-3">
+          <Toggle
+            id="limit_conversation_size"
+            data-testid="limit-conversation-size-toggle"
+            label="Limit Conversation Size"
+            description="Cap how many characters a private conversation can include, counting the sender's own. Applies to everyone, GMs included. Existing conversations are not affected."
+            checked={formData.max_conversation_participants !== ''}
+            onChange={(on) =>
+              onChange('max_conversation_participants', on ? MIN_CONVERSATION_PARTICIPANTS : '')
+            }
+          />
+          {formData.max_conversation_participants !== '' && (
+            <Slider
+              id="max_conversation_participants"
+              data-testid="max-conversation-participants-slider"
+              label="Maximum participants"
+              min={MIN_CONVERSATION_PARTICIPANTS}
+              max={MAX_CONVERSATION_PARTICIPANTS}
+              value={formData.max_conversation_participants}
+              onChange={(value) => onChange('max_conversation_participants', value)}
+              formatValue={(n) => (n === 2 ? '2 (one-on-one only)' : `${n} participants`)}
+              showRange={false}
+            />
+          )}
+        </div>
 
         <Checkbox
           id="scoreboard_enabled"

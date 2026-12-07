@@ -330,7 +330,7 @@ export function GameTabContent({
           gameId={gameId}
           characters={userCharacters}
           isAnonymous={game.is_anonymous || false}
-          allowGroupConversations={game.allow_group_conversations ?? true}
+          maxConversationParticipants={game.max_conversation_participants}
           currentPhaseType={currentPhaseData?.phase?.phase_type}
         />
       </div>

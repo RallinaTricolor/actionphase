@@ -156,3 +156,35 @@ describe('useGameForm — scoreboard setting', () => {
     expect(gameToFormData(makeGameWithDetails({ scoreboard_enabled: saved })).scoreboard_enabled).toBe(saved);
   });
 });
+
+describe('useGameForm — conversation participant limit', () => {
+  const named = (result: { current: ReturnType<typeof useGameForm> }) => act(() => {
+    result.current.handleChange('title', 'My Game');
+    result.current.handleChange('description', 'A description');
+  });
+
+  it('has no limit for a new game, so the key is absent', () => {
+    const { result } = renderHook(() => useGameForm());
+    named(result);
+    const { payload } = result.current.buildApiPayload();
+    expect(payload).not.toHaveProperty('max_conversation_participants', expect.anything());
+    expect(payload?.max_conversation_participants).toBeUndefined();
+  });
+
+  it('sends the limit the GM sets', () => {
+    const { result } = renderHook(() => useGameForm());
+    named(result);
+    act(() => result.current.handleChange('max_conversation_participants', 4));
+    expect(result.current.buildApiPayload().payload?.max_conversation_participants).toBe(4);
+  });
+
+  // The update replaces every setting, so a form that dropped this would remove
+  // the limit whenever anything else about the game was edited.
+  it('carries a saved limit through an edit form', () => {
+    expect(gameToFormData(makeGameWithDetails({ max_conversation_participants: 3 })).max_conversation_participants).toBe(3);
+  });
+
+  it('reads an absent limit as none', () => {
+    expect(gameToFormData(makeGameWithDetails()).max_conversation_participants).toBe('');
+  });
+});

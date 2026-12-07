@@ -4,12 +4,12 @@
 --
 -- IDEMPOTENT: Safe to run multiple times - deletes existing E2E games before recreating
 --
--- Game IDs: 350-355 (offset by worker: Worker 1 = 10350-10355, etc.)
+-- Game IDs: 350-356 (offset by worker: Worker 1 = 10350-10356, etc.)
 
 BEGIN;
 
 -- Delete existing E2E dedicated games to prevent duplicates
-DELETE FROM games WHERE id IN (350, 351, 352, 353, 354, 355);
+DELETE FROM games WHERE id IN (350, 351, 352, 353, 354, 355, 356);
 
 DO $$
 DECLARE
@@ -26,6 +26,7 @@ DECLARE
   game_action_id INT := 353;
   game_messages_id INT := 354;
   game_settings_id INT := 355;
+  game_conversation_limit_id INT := 356;
   phase_id INTEGER;
   char1_id INTEGER;
   char2_id INTEGER;
@@ -324,7 +325,54 @@ BEGIN
     NOW() - INTERVAL '1 hour'
   );
 
-  RAISE NOTICE 'Created 6 E2E dedicated test games (350-355) for worker-specific parallel testing';
+  -- ============================================
+  -- GAME #356: For the conversation participant limit
+  -- ============================================
+  -- The GM capped private conversations at 3 characters (the sender plus two
+  -- others). Four players, so a player can try to pick a third other.
+  INSERT INTO games (id, title, description, genre, gm_user_id, max_players, state, max_conversation_participants, created_at, updated_at)
+  VALUES (
+    game_conversation_limit_id,
+    'E2E Test: Conversation Limit',
+    'This game is dedicated for testing the private conversation participant limit.',
+    'Test',
+    gm_id,
+    5,
+    'in_progress',
+    3,
+    NOW() - INTERVAL '8 days',
+    NOW()
+  );
+
+  INSERT INTO game_participants (game_id, user_id, role, status, joined_at)
+  VALUES
+    (game_conversation_limit_id, p1_id, 'player', 'active', NOW() - INTERVAL '7 days'),
+    (game_conversation_limit_id, p2_id, 'player', 'active', NOW() - INTERVAL '7 days'),
+    (game_conversation_limit_id, p3_id, 'player', 'active', NOW() - INTERVAL '7 days'),
+    (game_conversation_limit_id, p4_id, 'player', 'active', NOW() - INTERVAL '7 days');
+
+  INSERT INTO characters (game_id, user_id, name, character_type, status, created_at, updated_at)
+  VALUES
+    (game_conversation_limit_id, p1_id, 'Limit Char 1', 'player_character', 'approved', NOW() - INTERVAL '7 days', NOW()),
+    (game_conversation_limit_id, p2_id, 'Limit Char 2', 'player_character', 'approved', NOW() - INTERVAL '7 days', NOW()),
+    (game_conversation_limit_id, p3_id, 'Limit Char 3', 'player_character', 'approved', NOW() - INTERVAL '7 days', NOW()),
+    (game_conversation_limit_id, p4_id, 'Limit Char 4', 'player_character', 'approved', NOW() - INTERVAL '7 days', NOW());
+
+  INSERT INTO game_phases (game_id, phase_type, phase_number, title, description, start_time, deadline, is_active, is_published, created_at)
+  VALUES (
+    game_conversation_limit_id,
+    'common_room',
+    1,
+    'Current Phase',
+    'Active phase for testing the conversation participant limit',
+    NOW() - INTERVAL '3 hours',
+    NOW() + INTERVAL '21 hours',
+    true,
+    false,
+    NOW() - INTERVAL '3 hours'
+  );
+
+  RAISE NOTICE 'Created 7 E2E dedicated test games (350-356) for worker-specific parallel testing';
 
 END $$;
 

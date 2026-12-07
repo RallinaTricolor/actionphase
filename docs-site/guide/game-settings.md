@@ -26,7 +26,7 @@ All date fields are optional and informational — they don't automatically trig
 
 ## Conversation Settings
 
-**Allow Group Conversations** — Enabled by default. When on, players can start private message conversations with three or more participants. When off, private messages are limited to one-on-one conversations only.
+**Limit Conversation Size** — Off by default, so private conversations can include any number of characters. Turn it on to choose a maximum between 2 and 10 with the slider. The limit counts characters, including the sender's own: a limit of 2 allows one-on-one conversations only, and a limit of 4 lets the sender add up to three others. It applies to everyone, GMs included. Lowering the limit does not affect conversations that already exist.
 
 ## Scoreboard
 

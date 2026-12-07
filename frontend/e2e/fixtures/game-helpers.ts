@@ -27,6 +27,7 @@ export const FIXTURE_GAMES = {
   E2E_DRAFT_POSTS: 'E2E Test: Draft Posts',       // For testing draft post create/edit/publish flow
   E2E_MESSAGES: 'E2E Test: Private Messages',     // For testing private messages (dedicated game)
   E2E_PM: 'E2E Test: Private Messages',           // Alias for E2E_MESSAGES
+  E2E_CONVERSATION_LIMIT: 'E2E Test: Conversation Limit', // Private conversations capped at 3 participants
   E2E_CHARACTER_SHEETS: 'E2E Test: Character Sheets', // For testing character sheet management
   E2E_LOOT_TABLES: 'E2E Test: Loot Tables',       // For testing loot tables and rolling loot onto a character
   E2E_CUSTOM_SHEET: 'E2E Test: Custom Character Sheet', // For the GM's Character Sheet editor (rewrites the game's layout)

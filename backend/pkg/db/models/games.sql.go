@@ -208,7 +208,7 @@ func (q *Queries) CreateAudienceApplication(ctx context.Context, arg CreateAudie
 const createGame = `-- name: CreateGame :one
 INSERT INTO games (
     title, description, gm_user_id, genre, start_date, end_date,
-    recruitment_deadline, max_players, is_anonymous, auto_accept_audience, allow_group_conversations, portrait_avatars, banner_url,
+    recruitment_deadline, max_players, is_anonymous, auto_accept_audience, max_conversation_participants, portrait_avatars, banner_url,
     common_room_open_day, common_room_open_time, common_room_close_day, common_room_close_time, schedule_timezone,
     scoreboard_enabled,
     -- Required by the application on every new game (req 5), though the column
@@ -219,30 +219,30 @@ INSERT INTO games (
 ) VALUES (
     $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13,
     $14, $15, $16, $17, $18, $19, $20
-) RETURNING id, title, description, gm_user_id, state, genre, start_date, end_date, recruitment_deadline, max_players, created_at, updated_at, is_anonymous, auto_accept_audience, allow_group_conversations, portrait_avatars, banner_url, common_room_open_day, common_room_open_time, common_room_close_day, common_room_close_time, schedule_timezone, character_sheet, community_id, deleted_at, deleted_by_user_id, share_gm_board, scoreboard_enabled, scoreboard
+) RETURNING id, title, description, gm_user_id, state, genre, start_date, end_date, recruitment_deadline, max_players, created_at, updated_at, is_anonymous, auto_accept_audience, portrait_avatars, banner_url, common_room_open_day, common_room_open_time, common_room_close_day, common_room_close_time, schedule_timezone, character_sheet, community_id, deleted_at, deleted_by_user_id, share_gm_board, scoreboard_enabled, scoreboard, max_conversation_participants
 `
 
 type CreateGameParams struct {
-	Title                   string             `json:"title"`
-	Description             string             `json:"description"`
-	GmUserID                int32              `json:"gm_user_id"`
-	Genre                   pgtype.Text        `json:"genre"`
-	StartDate               pgtype.Timestamptz `json:"start_date"`
-	EndDate                 pgtype.Timestamptz `json:"end_date"`
-	RecruitmentDeadline     pgtype.Timestamptz `json:"recruitment_deadline"`
-	MaxPlayers              pgtype.Int4        `json:"max_players"`
-	IsAnonymous             bool               `json:"is_anonymous"`
-	AutoAcceptAudience      bool               `json:"auto_accept_audience"`
-	AllowGroupConversations bool               `json:"allow_group_conversations"`
-	PortraitAvatars         bool               `json:"portrait_avatars"`
-	BannerUrl               pgtype.Text        `json:"banner_url"`
-	CommonRoomOpenDay       pgtype.Int2        `json:"common_room_open_day"`
-	CommonRoomOpenTime      pgtype.Time        `json:"common_room_open_time"`
-	CommonRoomCloseDay      pgtype.Int2        `json:"common_room_close_day"`
-	CommonRoomCloseTime     pgtype.Time        `json:"common_room_close_time"`
-	ScheduleTimezone        pgtype.Text        `json:"schedule_timezone"`
-	ScoreboardEnabled       bool               `json:"scoreboard_enabled"`
-	CommunityID             pgtype.Int4        `json:"community_id"`
+	Title                       string             `json:"title"`
+	Description                 string             `json:"description"`
+	GmUserID                    int32              `json:"gm_user_id"`
+	Genre                       pgtype.Text        `json:"genre"`
+	StartDate                   pgtype.Timestamptz `json:"start_date"`
+	EndDate                     pgtype.Timestamptz `json:"end_date"`
+	RecruitmentDeadline         pgtype.Timestamptz `json:"recruitment_deadline"`
+	MaxPlayers                  pgtype.Int4        `json:"max_players"`
+	IsAnonymous                 bool               `json:"is_anonymous"`
+	AutoAcceptAudience          bool               `json:"auto_accept_audience"`
+	MaxConversationParticipants pgtype.Int2        `json:"max_conversation_participants"`
+	PortraitAvatars             bool               `json:"portrait_avatars"`
+	BannerUrl                   pgtype.Text        `json:"banner_url"`
+	CommonRoomOpenDay           pgtype.Int2        `json:"common_room_open_day"`
+	CommonRoomOpenTime          pgtype.Time        `json:"common_room_open_time"`
+	CommonRoomCloseDay          pgtype.Int2        `json:"common_room_close_day"`
+	CommonRoomCloseTime         pgtype.Time        `json:"common_room_close_time"`
+	ScheduleTimezone            pgtype.Text        `json:"schedule_timezone"`
+	ScoreboardEnabled           bool               `json:"scoreboard_enabled"`
+	CommunityID                 pgtype.Int4        `json:"community_id"`
 }
 
 func (q *Queries) CreateGame(ctx context.Context, arg CreateGameParams) (Game, error) {
@@ -257,7 +257,7 @@ func (q *Queries) CreateGame(ctx context.Context, arg CreateGameParams) (Game, e
 		arg.MaxPlayers,
 		arg.IsAnonymous,
 		arg.AutoAcceptAudience,
-		arg.AllowGroupConversations,
+		arg.MaxConversationParticipants,
 		arg.PortraitAvatars,
 		arg.BannerUrl,
 		arg.CommonRoomOpenDay,
@@ -284,7 +284,6 @@ func (q *Queries) CreateGame(ctx context.Context, arg CreateGameParams) (Game, e
 		&i.UpdatedAt,
 		&i.IsAnonymous,
 		&i.AutoAcceptAudience,
-		&i.AllowGroupConversations,
 		&i.PortraitAvatars,
 		&i.BannerUrl,
 		&i.CommonRoomOpenDay,
@@ -299,6 +298,7 @@ func (q *Queries) CreateGame(ctx context.Context, arg CreateGameParams) (Game, e
 		&i.ShareGmBoard,
 		&i.ScoreboardEnabled,
 		&i.Scoreboard,
+		&i.MaxConversationParticipants,
 	)
 	return i, err
 }
@@ -369,7 +369,7 @@ func (q *Queries) GetActiveParticipants(ctx context.Context, gameID int32) ([]Ge
 }
 
 const getGame = `-- name: GetGame :one
-SELECT id, title, description, gm_user_id, state, genre, start_date, end_date, recruitment_deadline, max_players, created_at, updated_at, is_anonymous, auto_accept_audience, allow_group_conversations, portrait_avatars, banner_url, common_room_open_day, common_room_open_time, common_room_close_day, common_room_close_time, schedule_timezone, character_sheet, community_id, deleted_at, deleted_by_user_id, share_gm_board, scoreboard_enabled, scoreboard FROM games WHERE id = $1 AND deleted_at IS NULL
+SELECT id, title, description, gm_user_id, state, genre, start_date, end_date, recruitment_deadline, max_players, created_at, updated_at, is_anonymous, auto_accept_audience, portrait_avatars, banner_url, common_room_open_day, common_room_open_time, common_room_close_day, common_room_close_time, schedule_timezone, character_sheet, community_id, deleted_at, deleted_by_user_id, share_gm_board, scoreboard_enabled, scoreboard, max_conversation_participants FROM games WHERE id = $1 AND deleted_at IS NULL
 `
 
 // Soft-deleted games are treated as absent here, and this is the load-bearing
@@ -393,7 +393,6 @@ func (q *Queries) GetGame(ctx context.Context, id int32) (Game, error) {
 		&i.UpdatedAt,
 		&i.IsAnonymous,
 		&i.AutoAcceptAudience,
-		&i.AllowGroupConversations,
 		&i.PortraitAvatars,
 		&i.BannerUrl,
 		&i.CommonRoomOpenDay,
@@ -408,6 +407,7 @@ func (q *Queries) GetGame(ctx context.Context, id int32) (Game, error) {
 		&i.ShareGmBoard,
 		&i.ScoreboardEnabled,
 		&i.Scoreboard,
+		&i.MaxConversationParticipants,
 	)
 	return i, err
 }
@@ -517,7 +517,7 @@ func (q *Queries) GetGameParticipants(ctx context.Context, gameID int32) ([]GetG
 
 const getGameWithDetails = `-- name: GetGameWithDetails :one
 SELECT
-    g.id, g.title, g.description, g.gm_user_id, g.state, g.genre, g.start_date, g.end_date, g.recruitment_deadline, g.max_players, g.created_at, g.updated_at, g.is_anonymous, g.auto_accept_audience, g.allow_group_conversations, g.portrait_avatars, g.banner_url, g.common_room_open_day, g.common_room_open_time, g.common_room_close_day, g.common_room_close_time, g.schedule_timezone, g.character_sheet, g.community_id, g.deleted_at, g.deleted_by_user_id, g.share_gm_board, g.scoreboard_enabled, g.scoreboard,
+    g.id, g.title, g.description, g.gm_user_id, g.state, g.genre, g.start_date, g.end_date, g.recruitment_deadline, g.max_players, g.created_at, g.updated_at, g.is_anonymous, g.auto_accept_audience, g.portrait_avatars, g.banner_url, g.common_room_open_day, g.common_room_open_time, g.common_room_close_day, g.common_room_close_time, g.schedule_timezone, g.character_sheet, g.community_id, g.deleted_at, g.deleted_by_user_id, g.share_gm_board, g.scoreboard_enabled, g.scoreboard, g.max_conversation_participants,
     u.username as gm_username,
     c.name as community_name,
     c.slug as community_slug,
@@ -529,39 +529,39 @@ WHERE g.id = $1 AND g.deleted_at IS NULL
 `
 
 type GetGameWithDetailsRow struct {
-	ID                      int32              `json:"id"`
-	Title                   string             `json:"title"`
-	Description             string             `json:"description"`
-	GmUserID                int32              `json:"gm_user_id"`
-	State                   string             `json:"state"`
-	Genre                   pgtype.Text        `json:"genre"`
-	StartDate               pgtype.Timestamptz `json:"start_date"`
-	EndDate                 pgtype.Timestamptz `json:"end_date"`
-	RecruitmentDeadline     pgtype.Timestamptz `json:"recruitment_deadline"`
-	MaxPlayers              pgtype.Int4        `json:"max_players"`
-	CreatedAt               pgtype.Timestamptz `json:"created_at"`
-	UpdatedAt               pgtype.Timestamptz `json:"updated_at"`
-	IsAnonymous             bool               `json:"is_anonymous"`
-	AutoAcceptAudience      bool               `json:"auto_accept_audience"`
-	AllowGroupConversations bool               `json:"allow_group_conversations"`
-	PortraitAvatars         bool               `json:"portrait_avatars"`
-	BannerUrl               pgtype.Text        `json:"banner_url"`
-	CommonRoomOpenDay       pgtype.Int2        `json:"common_room_open_day"`
-	CommonRoomOpenTime      pgtype.Time        `json:"common_room_open_time"`
-	CommonRoomCloseDay      pgtype.Int2        `json:"common_room_close_day"`
-	CommonRoomCloseTime     pgtype.Time        `json:"common_room_close_time"`
-	ScheduleTimezone        pgtype.Text        `json:"schedule_timezone"`
-	CharacterSheet          []byte             `json:"character_sheet"`
-	CommunityID             pgtype.Int4        `json:"community_id"`
-	DeletedAt               pgtype.Timestamptz `json:"deleted_at"`
-	DeletedByUserID         pgtype.Int4        `json:"deleted_by_user_id"`
-	ShareGmBoard            bool               `json:"share_gm_board"`
-	ScoreboardEnabled       bool               `json:"scoreboard_enabled"`
-	Scoreboard              []byte             `json:"scoreboard"`
-	GmUsername              pgtype.Text        `json:"gm_username"`
-	CommunityName           pgtype.Text        `json:"community_name"`
-	CommunitySlug           pgtype.Text        `json:"community_slug"`
-	CurrentPlayers          int64              `json:"current_players"`
+	ID                          int32              `json:"id"`
+	Title                       string             `json:"title"`
+	Description                 string             `json:"description"`
+	GmUserID                    int32              `json:"gm_user_id"`
+	State                       string             `json:"state"`
+	Genre                       pgtype.Text        `json:"genre"`
+	StartDate                   pgtype.Timestamptz `json:"start_date"`
+	EndDate                     pgtype.Timestamptz `json:"end_date"`
+	RecruitmentDeadline         pgtype.Timestamptz `json:"recruitment_deadline"`
+	MaxPlayers                  pgtype.Int4        `json:"max_players"`
+	CreatedAt                   pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt                   pgtype.Timestamptz `json:"updated_at"`
+	IsAnonymous                 bool               `json:"is_anonymous"`
+	AutoAcceptAudience          bool               `json:"auto_accept_audience"`
+	PortraitAvatars             bool               `json:"portrait_avatars"`
+	BannerUrl                   pgtype.Text        `json:"banner_url"`
+	CommonRoomOpenDay           pgtype.Int2        `json:"common_room_open_day"`
+	CommonRoomOpenTime          pgtype.Time        `json:"common_room_open_time"`
+	CommonRoomCloseDay          pgtype.Int2        `json:"common_room_close_day"`
+	CommonRoomCloseTime         pgtype.Time        `json:"common_room_close_time"`
+	ScheduleTimezone            pgtype.Text        `json:"schedule_timezone"`
+	CharacterSheet              []byte             `json:"character_sheet"`
+	CommunityID                 pgtype.Int4        `json:"community_id"`
+	DeletedAt                   pgtype.Timestamptz `json:"deleted_at"`
+	DeletedByUserID             pgtype.Int4        `json:"deleted_by_user_id"`
+	ShareGmBoard                bool               `json:"share_gm_board"`
+	ScoreboardEnabled           bool               `json:"scoreboard_enabled"`
+	Scoreboard                  []byte             `json:"scoreboard"`
+	MaxConversationParticipants pgtype.Int2        `json:"max_conversation_participants"`
+	GmUsername                  pgtype.Text        `json:"gm_username"`
+	CommunityName               pgtype.Text        `json:"community_name"`
+	CommunitySlug               pgtype.Text        `json:"community_slug"`
+	CurrentPlayers              int64              `json:"current_players"`
 }
 
 // Joins the owning community's name and slug so a game surface can label and
@@ -588,7 +588,6 @@ func (q *Queries) GetGameWithDetails(ctx context.Context, id int32) (GetGameWith
 		&i.UpdatedAt,
 		&i.IsAnonymous,
 		&i.AutoAcceptAudience,
-		&i.AllowGroupConversations,
 		&i.PortraitAvatars,
 		&i.BannerUrl,
 		&i.CommonRoomOpenDay,
@@ -603,6 +602,7 @@ func (q *Queries) GetGameWithDetails(ctx context.Context, id int32) (GetGameWith
 		&i.ShareGmBoard,
 		&i.ScoreboardEnabled,
 		&i.Scoreboard,
+		&i.MaxConversationParticipants,
 		&i.GmUsername,
 		&i.CommunityName,
 		&i.CommunitySlug,
@@ -612,7 +612,7 @@ func (q *Queries) GetGameWithDetails(ctx context.Context, id int32) (GetGameWith
 }
 
 const getGamesByGM = `-- name: GetGamesByGM :many
-SELECT id, title, description, gm_user_id, state, genre, start_date, end_date, recruitment_deadline, max_players, created_at, updated_at, is_anonymous, auto_accept_audience, allow_group_conversations, portrait_avatars, banner_url, common_room_open_day, common_room_open_time, common_room_close_day, common_room_close_time, schedule_timezone, character_sheet, community_id, deleted_at, deleted_by_user_id, share_gm_board, scoreboard_enabled, scoreboard FROM games WHERE gm_user_id = $1 AND deleted_at IS NULL ORDER BY created_at DESC
+SELECT id, title, description, gm_user_id, state, genre, start_date, end_date, recruitment_deadline, max_players, created_at, updated_at, is_anonymous, auto_accept_audience, portrait_avatars, banner_url, common_room_open_day, common_room_open_time, common_room_close_day, common_room_close_time, schedule_timezone, character_sheet, community_id, deleted_at, deleted_by_user_id, share_gm_board, scoreboard_enabled, scoreboard, max_conversation_participants FROM games WHERE gm_user_id = $1 AND deleted_at IS NULL ORDER BY created_at DESC
 `
 
 func (q *Queries) GetGamesByGM(ctx context.Context, gmUserID int32) ([]Game, error) {
@@ -639,7 +639,6 @@ func (q *Queries) GetGamesByGM(ctx context.Context, gmUserID int32) ([]Game, err
 			&i.UpdatedAt,
 			&i.IsAnonymous,
 			&i.AutoAcceptAudience,
-			&i.AllowGroupConversations,
 			&i.PortraitAvatars,
 			&i.BannerUrl,
 			&i.CommonRoomOpenDay,
@@ -654,6 +653,7 @@ func (q *Queries) GetGamesByGM(ctx context.Context, gmUserID int32) ([]Game, err
 			&i.ShareGmBoard,
 			&i.ScoreboardEnabled,
 			&i.Scoreboard,
+			&i.MaxConversationParticipants,
 		); err != nil {
 			return nil, err
 		}
@@ -666,7 +666,7 @@ func (q *Queries) GetGamesByGM(ctx context.Context, gmUserID int32) ([]Game, err
 }
 
 const getGamesByUser = `-- name: GetGamesByUser :many
-SELECT g.id, g.title, g.description, g.gm_user_id, g.state, g.genre, g.start_date, g.end_date, g.recruitment_deadline, g.max_players, g.created_at, g.updated_at, g.is_anonymous, g.auto_accept_audience, g.allow_group_conversations, g.portrait_avatars, g.banner_url, g.common_room_open_day, g.common_room_open_time, g.common_room_close_day, g.common_room_close_time, g.schedule_timezone, g.character_sheet, g.community_id, g.deleted_at, g.deleted_by_user_id, g.share_gm_board, g.scoreboard_enabled, g.scoreboard, gp.role as user_role, u.username as gm_username
+SELECT g.id, g.title, g.description, g.gm_user_id, g.state, g.genre, g.start_date, g.end_date, g.recruitment_deadline, g.max_players, g.created_at, g.updated_at, g.is_anonymous, g.auto_accept_audience, g.portrait_avatars, g.banner_url, g.common_room_open_day, g.common_room_open_time, g.common_room_close_day, g.common_room_close_time, g.schedule_timezone, g.character_sheet, g.community_id, g.deleted_at, g.deleted_by_user_id, g.share_gm_board, g.scoreboard_enabled, g.scoreboard, g.max_conversation_participants, gp.role as user_role, u.username as gm_username
 FROM games g
 JOIN game_participants gp ON g.id = gp.game_id
 JOIN users u ON g.gm_user_id = u.id
@@ -675,37 +675,37 @@ ORDER BY g.updated_at DESC
 `
 
 type GetGamesByUserRow struct {
-	ID                      int32              `json:"id"`
-	Title                   string             `json:"title"`
-	Description             string             `json:"description"`
-	GmUserID                int32              `json:"gm_user_id"`
-	State                   string             `json:"state"`
-	Genre                   pgtype.Text        `json:"genre"`
-	StartDate               pgtype.Timestamptz `json:"start_date"`
-	EndDate                 pgtype.Timestamptz `json:"end_date"`
-	RecruitmentDeadline     pgtype.Timestamptz `json:"recruitment_deadline"`
-	MaxPlayers              pgtype.Int4        `json:"max_players"`
-	CreatedAt               pgtype.Timestamptz `json:"created_at"`
-	UpdatedAt               pgtype.Timestamptz `json:"updated_at"`
-	IsAnonymous             bool               `json:"is_anonymous"`
-	AutoAcceptAudience      bool               `json:"auto_accept_audience"`
-	AllowGroupConversations bool               `json:"allow_group_conversations"`
-	PortraitAvatars         bool               `json:"portrait_avatars"`
-	BannerUrl               pgtype.Text        `json:"banner_url"`
-	CommonRoomOpenDay       pgtype.Int2        `json:"common_room_open_day"`
-	CommonRoomOpenTime      pgtype.Time        `json:"common_room_open_time"`
-	CommonRoomCloseDay      pgtype.Int2        `json:"common_room_close_day"`
-	CommonRoomCloseTime     pgtype.Time        `json:"common_room_close_time"`
-	ScheduleTimezone        pgtype.Text        `json:"schedule_timezone"`
-	CharacterSheet          []byte             `json:"character_sheet"`
-	CommunityID             pgtype.Int4        `json:"community_id"`
-	DeletedAt               pgtype.Timestamptz `json:"deleted_at"`
-	DeletedByUserID         pgtype.Int4        `json:"deleted_by_user_id"`
-	ShareGmBoard            bool               `json:"share_gm_board"`
-	ScoreboardEnabled       bool               `json:"scoreboard_enabled"`
-	Scoreboard              []byte             `json:"scoreboard"`
-	UserRole                string             `json:"user_role"`
-	GmUsername              string             `json:"gm_username"`
+	ID                          int32              `json:"id"`
+	Title                       string             `json:"title"`
+	Description                 string             `json:"description"`
+	GmUserID                    int32              `json:"gm_user_id"`
+	State                       string             `json:"state"`
+	Genre                       pgtype.Text        `json:"genre"`
+	StartDate                   pgtype.Timestamptz `json:"start_date"`
+	EndDate                     pgtype.Timestamptz `json:"end_date"`
+	RecruitmentDeadline         pgtype.Timestamptz `json:"recruitment_deadline"`
+	MaxPlayers                  pgtype.Int4        `json:"max_players"`
+	CreatedAt                   pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt                   pgtype.Timestamptz `json:"updated_at"`
+	IsAnonymous                 bool               `json:"is_anonymous"`
+	AutoAcceptAudience          bool               `json:"auto_accept_audience"`
+	PortraitAvatars             bool               `json:"portrait_avatars"`
+	BannerUrl                   pgtype.Text        `json:"banner_url"`
+	CommonRoomOpenDay           pgtype.Int2        `json:"common_room_open_day"`
+	CommonRoomOpenTime          pgtype.Time        `json:"common_room_open_time"`
+	CommonRoomCloseDay          pgtype.Int2        `json:"common_room_close_day"`
+	CommonRoomCloseTime         pgtype.Time        `json:"common_room_close_time"`
+	ScheduleTimezone            pgtype.Text        `json:"schedule_timezone"`
+	CharacterSheet              []byte             `json:"character_sheet"`
+	CommunityID                 pgtype.Int4        `json:"community_id"`
+	DeletedAt                   pgtype.Timestamptz `json:"deleted_at"`
+	DeletedByUserID             pgtype.Int4        `json:"deleted_by_user_id"`
+	ShareGmBoard                bool               `json:"share_gm_board"`
+	ScoreboardEnabled           bool               `json:"scoreboard_enabled"`
+	Scoreboard                  []byte             `json:"scoreboard"`
+	MaxConversationParticipants pgtype.Int2        `json:"max_conversation_participants"`
+	UserRole                    string             `json:"user_role"`
+	GmUsername                  string             `json:"gm_username"`
 }
 
 func (q *Queries) GetGamesByUser(ctx context.Context, userID int32) ([]GetGamesByUserRow, error) {
@@ -732,7 +732,6 @@ func (q *Queries) GetGamesByUser(ctx context.Context, userID int32) ([]GetGamesB
 			&i.UpdatedAt,
 			&i.IsAnonymous,
 			&i.AutoAcceptAudience,
-			&i.AllowGroupConversations,
 			&i.PortraitAvatars,
 			&i.BannerUrl,
 			&i.CommonRoomOpenDay,
@@ -747,6 +746,7 @@ func (q *Queries) GetGamesByUser(ctx context.Context, userID int32) ([]GetGamesB
 			&i.ShareGmBoard,
 			&i.ScoreboardEnabled,
 			&i.Scoreboard,
+			&i.MaxConversationParticipants,
 			&i.UserRole,
 			&i.GmUsername,
 		); err != nil {
@@ -1029,7 +1029,7 @@ const updateGame = `-- name: UpdateGame :one
 UPDATE games
 SET title = $2, description = $3, genre = $4, start_date = $5,
     end_date = $6, recruitment_deadline = $7, max_players = $8,
-    is_anonymous = $9, auto_accept_audience = $10, allow_group_conversations = $11, portrait_avatars = $12,
+    is_anonymous = $9, auto_accept_audience = $10, max_conversation_participants = $11, portrait_avatars = $12,
     banner_url = COALESCE($13, banner_url),
     -- Preserve-on-absent, like banner_url above and for the same reason: the
     -- caller passes a *int32 it can leave nil. It is NOT part of the full
@@ -1046,30 +1046,30 @@ SET title = $2, description = $3, genre = $4, start_date = $5,
     -- same goes for scoreboard and UpdateGameScoreboard.
     updated_at = NOW()
 WHERE id = $1
-RETURNING id, title, description, gm_user_id, state, genre, start_date, end_date, recruitment_deadline, max_players, created_at, updated_at, is_anonymous, auto_accept_audience, allow_group_conversations, portrait_avatars, banner_url, common_room_open_day, common_room_open_time, common_room_close_day, common_room_close_time, schedule_timezone, character_sheet, community_id, deleted_at, deleted_by_user_id, share_gm_board, scoreboard_enabled, scoreboard
+RETURNING id, title, description, gm_user_id, state, genre, start_date, end_date, recruitment_deadline, max_players, created_at, updated_at, is_anonymous, auto_accept_audience, portrait_avatars, banner_url, common_room_open_day, common_room_open_time, common_room_close_day, common_room_close_time, schedule_timezone, character_sheet, community_id, deleted_at, deleted_by_user_id, share_gm_board, scoreboard_enabled, scoreboard, max_conversation_participants
 `
 
 type UpdateGameParams struct {
-	ID                      int32              `json:"id"`
-	Title                   string             `json:"title"`
-	Description             string             `json:"description"`
-	Genre                   pgtype.Text        `json:"genre"`
-	StartDate               pgtype.Timestamptz `json:"start_date"`
-	EndDate                 pgtype.Timestamptz `json:"end_date"`
-	RecruitmentDeadline     pgtype.Timestamptz `json:"recruitment_deadline"`
-	MaxPlayers              pgtype.Int4        `json:"max_players"`
-	IsAnonymous             bool               `json:"is_anonymous"`
-	AutoAcceptAudience      bool               `json:"auto_accept_audience"`
-	AllowGroupConversations bool               `json:"allow_group_conversations"`
-	PortraitAvatars         bool               `json:"portrait_avatars"`
-	BannerUrl               pgtype.Text        `json:"banner_url"`
-	CommonRoomOpenDay       pgtype.Int2        `json:"common_room_open_day"`
-	CommonRoomOpenTime      pgtype.Time        `json:"common_room_open_time"`
-	CommonRoomCloseDay      pgtype.Int2        `json:"common_room_close_day"`
-	CommonRoomCloseTime     pgtype.Time        `json:"common_room_close_time"`
-	ScheduleTimezone        pgtype.Text        `json:"schedule_timezone"`
-	ScoreboardEnabled       bool               `json:"scoreboard_enabled"`
-	CommunityID             pgtype.Int4        `json:"community_id"`
+	ID                          int32              `json:"id"`
+	Title                       string             `json:"title"`
+	Description                 string             `json:"description"`
+	Genre                       pgtype.Text        `json:"genre"`
+	StartDate                   pgtype.Timestamptz `json:"start_date"`
+	EndDate                     pgtype.Timestamptz `json:"end_date"`
+	RecruitmentDeadline         pgtype.Timestamptz `json:"recruitment_deadline"`
+	MaxPlayers                  pgtype.Int4        `json:"max_players"`
+	IsAnonymous                 bool               `json:"is_anonymous"`
+	AutoAcceptAudience          bool               `json:"auto_accept_audience"`
+	MaxConversationParticipants pgtype.Int2        `json:"max_conversation_participants"`
+	PortraitAvatars             bool               `json:"portrait_avatars"`
+	BannerUrl                   pgtype.Text        `json:"banner_url"`
+	CommonRoomOpenDay           pgtype.Int2        `json:"common_room_open_day"`
+	CommonRoomOpenTime          pgtype.Time        `json:"common_room_open_time"`
+	CommonRoomCloseDay          pgtype.Int2        `json:"common_room_close_day"`
+	CommonRoomCloseTime         pgtype.Time        `json:"common_room_close_time"`
+	ScheduleTimezone            pgtype.Text        `json:"schedule_timezone"`
+	ScoreboardEnabled           bool               `json:"scoreboard_enabled"`
+	CommunityID                 pgtype.Int4        `json:"community_id"`
 }
 
 func (q *Queries) UpdateGame(ctx context.Context, arg UpdateGameParams) (Game, error) {
@@ -1084,7 +1084,7 @@ func (q *Queries) UpdateGame(ctx context.Context, arg UpdateGameParams) (Game, e
 		arg.MaxPlayers,
 		arg.IsAnonymous,
 		arg.AutoAcceptAudience,
-		arg.AllowGroupConversations,
+		arg.MaxConversationParticipants,
 		arg.PortraitAvatars,
 		arg.BannerUrl,
 		arg.CommonRoomOpenDay,
@@ -1111,7 +1111,6 @@ func (q *Queries) UpdateGame(ctx context.Context, arg UpdateGameParams) (Game, e
 		&i.UpdatedAt,
 		&i.IsAnonymous,
 		&i.AutoAcceptAudience,
-		&i.AllowGroupConversations,
 		&i.PortraitAvatars,
 		&i.BannerUrl,
 		&i.CommonRoomOpenDay,
@@ -1126,6 +1125,7 @@ func (q *Queries) UpdateGame(ctx context.Context, arg UpdateGameParams) (Game, e
 		&i.ShareGmBoard,
 		&i.ScoreboardEnabled,
 		&i.Scoreboard,
+		&i.MaxConversationParticipants,
 	)
 	return i, err
 }
@@ -1150,7 +1150,7 @@ const updateGameBannerURL = `-- name: UpdateGameBannerURL :one
 UPDATE games
 SET banner_url = $2, updated_at = NOW()
 WHERE id = $1
-RETURNING id, title, description, gm_user_id, state, genre, start_date, end_date, recruitment_deadline, max_players, created_at, updated_at, is_anonymous, auto_accept_audience, allow_group_conversations, portrait_avatars, banner_url, common_room_open_day, common_room_open_time, common_room_close_day, common_room_close_time, schedule_timezone, character_sheet, community_id, deleted_at, deleted_by_user_id, share_gm_board, scoreboard_enabled, scoreboard
+RETURNING id, title, description, gm_user_id, state, genre, start_date, end_date, recruitment_deadline, max_players, created_at, updated_at, is_anonymous, auto_accept_audience, portrait_avatars, banner_url, common_room_open_day, common_room_open_time, common_room_close_day, common_room_close_time, schedule_timezone, character_sheet, community_id, deleted_at, deleted_by_user_id, share_gm_board, scoreboard_enabled, scoreboard, max_conversation_participants
 `
 
 type UpdateGameBannerURLParams struct {
@@ -1176,7 +1176,6 @@ func (q *Queries) UpdateGameBannerURL(ctx context.Context, arg UpdateGameBannerU
 		&i.UpdatedAt,
 		&i.IsAnonymous,
 		&i.AutoAcceptAudience,
-		&i.AllowGroupConversations,
 		&i.PortraitAvatars,
 		&i.BannerUrl,
 		&i.CommonRoomOpenDay,
@@ -1191,6 +1190,7 @@ func (q *Queries) UpdateGameBannerURL(ctx context.Context, arg UpdateGameBannerU
 		&i.ShareGmBoard,
 		&i.ScoreboardEnabled,
 		&i.Scoreboard,
+		&i.MaxConversationParticipants,
 	)
 	return i, err
 }
@@ -1199,7 +1199,7 @@ const updateGameCharacterSheet = `-- name: UpdateGameCharacterSheet :one
 UPDATE games
 SET character_sheet = $2, updated_at = NOW()
 WHERE id = $1
-RETURNING id, title, description, gm_user_id, state, genre, start_date, end_date, recruitment_deadline, max_players, created_at, updated_at, is_anonymous, auto_accept_audience, allow_group_conversations, portrait_avatars, banner_url, common_room_open_day, common_room_open_time, common_room_close_day, common_room_close_time, schedule_timezone, character_sheet, community_id, deleted_at, deleted_by_user_id, share_gm_board, scoreboard_enabled, scoreboard
+RETURNING id, title, description, gm_user_id, state, genre, start_date, end_date, recruitment_deadline, max_players, created_at, updated_at, is_anonymous, auto_accept_audience, portrait_avatars, banner_url, common_room_open_day, common_room_open_time, common_room_close_day, common_room_close_time, schedule_timezone, character_sheet, community_id, deleted_at, deleted_by_user_id, share_gm_board, scoreboard_enabled, scoreboard, max_conversation_participants
 `
 
 type UpdateGameCharacterSheetParams struct {
@@ -1227,7 +1227,6 @@ func (q *Queries) UpdateGameCharacterSheet(ctx context.Context, arg UpdateGameCh
 		&i.UpdatedAt,
 		&i.IsAnonymous,
 		&i.AutoAcceptAudience,
-		&i.AllowGroupConversations,
 		&i.PortraitAvatars,
 		&i.BannerUrl,
 		&i.CommonRoomOpenDay,
@@ -1242,6 +1241,7 @@ func (q *Queries) UpdateGameCharacterSheet(ctx context.Context, arg UpdateGameCh
 		&i.ShareGmBoard,
 		&i.ScoreboardEnabled,
 		&i.Scoreboard,
+		&i.MaxConversationParticipants,
 	)
 	return i, err
 }
@@ -1250,7 +1250,7 @@ const updateGameScoreboard = `-- name: UpdateGameScoreboard :one
 UPDATE games
 SET scoreboard = $2, updated_at = NOW()
 WHERE id = $1
-RETURNING id, title, description, gm_user_id, state, genre, start_date, end_date, recruitment_deadline, max_players, created_at, updated_at, is_anonymous, auto_accept_audience, allow_group_conversations, portrait_avatars, banner_url, common_room_open_day, common_room_open_time, common_room_close_day, common_room_close_time, schedule_timezone, character_sheet, community_id, deleted_at, deleted_by_user_id, share_gm_board, scoreboard_enabled, scoreboard
+RETURNING id, title, description, gm_user_id, state, genre, start_date, end_date, recruitment_deadline, max_players, created_at, updated_at, is_anonymous, auto_accept_audience, portrait_avatars, banner_url, common_room_open_day, common_room_open_time, common_room_close_day, common_room_close_time, schedule_timezone, character_sheet, community_id, deleted_at, deleted_by_user_id, share_gm_board, scoreboard_enabled, scoreboard, max_conversation_participants
 `
 
 type UpdateGameScoreboardParams struct {
@@ -1278,7 +1278,6 @@ func (q *Queries) UpdateGameScoreboard(ctx context.Context, arg UpdateGameScoreb
 		&i.UpdatedAt,
 		&i.IsAnonymous,
 		&i.AutoAcceptAudience,
-		&i.AllowGroupConversations,
 		&i.PortraitAvatars,
 		&i.BannerUrl,
 		&i.CommonRoomOpenDay,
@@ -1293,6 +1292,7 @@ func (q *Queries) UpdateGameScoreboard(ctx context.Context, arg UpdateGameScoreb
 		&i.ShareGmBoard,
 		&i.ScoreboardEnabled,
 		&i.Scoreboard,
+		&i.MaxConversationParticipants,
 	)
 	return i, err
 }
@@ -1301,7 +1301,7 @@ const updateGameState = `-- name: UpdateGameState :one
 UPDATE games
 SET state = $2, updated_at = NOW()
 WHERE id = $1
-RETURNING id, title, description, gm_user_id, state, genre, start_date, end_date, recruitment_deadline, max_players, created_at, updated_at, is_anonymous, auto_accept_audience, allow_group_conversations, portrait_avatars, banner_url, common_room_open_day, common_room_open_time, common_room_close_day, common_room_close_time, schedule_timezone, character_sheet, community_id, deleted_at, deleted_by_user_id, share_gm_board, scoreboard_enabled, scoreboard
+RETURNING id, title, description, gm_user_id, state, genre, start_date, end_date, recruitment_deadline, max_players, created_at, updated_at, is_anonymous, auto_accept_audience, portrait_avatars, banner_url, common_room_open_day, common_room_open_time, common_room_close_day, common_room_close_time, schedule_timezone, character_sheet, community_id, deleted_at, deleted_by_user_id, share_gm_board, scoreboard_enabled, scoreboard, max_conversation_participants
 `
 
 type UpdateGameStateParams struct {
@@ -1327,7 +1327,6 @@ func (q *Queries) UpdateGameState(ctx context.Context, arg UpdateGameStateParams
 		&i.UpdatedAt,
 		&i.IsAnonymous,
 		&i.AutoAcceptAudience,
-		&i.AllowGroupConversations,
 		&i.PortraitAvatars,
 		&i.BannerUrl,
 		&i.CommonRoomOpenDay,
@@ -1342,6 +1341,7 @@ func (q *Queries) UpdateGameState(ctx context.Context, arg UpdateGameStateParams
 		&i.ShareGmBoard,
 		&i.ScoreboardEnabled,
 		&i.Scoreboard,
+		&i.MaxConversationParticipants,
 	)
 	return i, err
 }

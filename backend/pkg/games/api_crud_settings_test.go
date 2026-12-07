@@ -12,8 +12,10 @@ import (
 	"testing"
 )
 
-// TestCreateGame_AllowGroupConversations tests that allow_group_conversations persists on create and update
-func TestCreateGame_AllowGroupConversations(t *testing.T) {
+// TestGame_MaxConversationParticipants tests that max_conversation_participants
+// persists on create and update, that absent means "no limit" (NULL in the DB,
+// no key on the wire), and that the 2-10 range is enforced by the schema.
+func TestGame_MaxConversationParticipants(t *testing.T) {
 	testDB := core.NewTestDatabase(t)
 	defer testDB.Close()
 
@@ -28,86 +30,102 @@ func TestCreateGame_AllowGroupConversations(t *testing.T) {
 	core.AssertNoError(t, err, "Test token creation should succeed")
 
 	gameService := &db.GameService{DB: testDB.Pool, Logger: app.ObsLogger}
+	limit := func(n int16) *int16 { return &n }
 
-	t.Run("persists true when explicitly set on create", func(t *testing.T) {
-		requestBody := CreateGameRequest{
-			CommunityID:             int32(fixtures.TestCommunity.ID),
-			Title:                   "Test Game With Groups",
-			Description:             "Testing allow_group_conversations=true",
-			AllowGroupConversations: true,
-		}
-		bodyBytes, _ := json.Marshal(requestBody)
-		req := httptest.NewRequest(http.MethodPost, "/api/v1/games/", bytes.NewBuffer(bodyBytes))
+	send := func(t *testing.T, method, path string, body any) *httptest.ResponseRecorder {
+		t.Helper()
+		bodyBytes, _ := json.Marshal(body)
+		req := httptest.NewRequest(method, path, bytes.NewBuffer(bodyBytes))
 		req.Header.Set("Authorization", "Bearer "+accessToken)
 		req.Header.Set("Content-Type", "application/json")
 		w := httptest.NewRecorder()
 		router.ServeHTTP(w, req)
+		return w
+	}
 
-		core.AssertEqual(t, http.StatusCreated, w.Code, "Should return 201")
+	t.Run("persists a limit set on create", func(t *testing.T) {
+		w := send(t, http.MethodPost, "/api/v1/games/", CreateGameRequest{
+			CommunityID:                 int32(fixtures.TestCommunity.ID),
+			Title:                       "Capped Game",
+			Description:                 "Testing max_conversation_participants=4",
+			MaxConversationParticipants: limit(4),
+		})
+		core.AssertEqual(t, http.StatusCreated, w.Code, "Should return 201: "+w.Body.String())
 		var response GameResponse
 		json.NewDecoder(w.Body).Decode(&response)
-		core.AssertEqual(t, true, response.AllowGroupConversations, "allow_group_conversations should be true in response")
-
-		game, err := gameService.GetGame(context.Background(), response.ID)
-		core.AssertNoError(t, err, "Should retrieve game")
-		core.AssertEqual(t, true, game.AllowGroupConversations, "allow_group_conversations should be true in DB")
-	})
-
-	t.Run("persists false when explicitly set on create", func(t *testing.T) {
-		requestBody := CreateGameRequest{
-			CommunityID:             int32(fixtures.TestCommunity.ID),
-			Title:                   "Test Game No Groups",
-			Description:             "Testing allow_group_conversations=false",
-			AllowGroupConversations: false,
+		if response.MaxConversationParticipants == nil || *response.MaxConversationParticipants != 4 {
+			t.Fatalf("response max_conversation_participants = %v, want 4", response.MaxConversationParticipants)
 		}
-		bodyBytes, _ := json.Marshal(requestBody)
-		req := httptest.NewRequest(http.MethodPost, "/api/v1/games/", bytes.NewBuffer(bodyBytes))
-		req.Header.Set("Authorization", "Bearer "+accessToken)
-		req.Header.Set("Content-Type", "application/json")
-		w := httptest.NewRecorder()
-		router.ServeHTTP(w, req)
-
-		core.AssertEqual(t, http.StatusCreated, w.Code, "Should return 201")
-		var response GameResponse
-		json.NewDecoder(w.Body).Decode(&response)
-		core.AssertEqual(t, false, response.AllowGroupConversations, "allow_group_conversations should be false in response")
 
 		game, err := gameService.GetGame(context.Background(), response.ID)
 		core.AssertNoError(t, err, "Should retrieve game")
-		core.AssertEqual(t, false, game.AllowGroupConversations, "allow_group_conversations should be false in DB")
+		core.AssertEqual(t, true, game.MaxConversationParticipants.Valid, "limit should be stored")
+		core.AssertEqual(t, int16(4), game.MaxConversationParticipants.Int16, "limit should be 4 in DB")
 	})
 
-	t.Run("can be toggled via update", func(t *testing.T) {
+	t.Run("absent on create means no limit", func(t *testing.T) {
+		w := send(t, http.MethodPost, "/api/v1/games/", CreateGameRequest{
+			CommunityID: int32(fixtures.TestCommunity.ID),
+			Title:       "Uncapped Game",
+			Description: "Testing max_conversation_participants absent",
+		})
+		core.AssertEqual(t, http.StatusCreated, w.Code, "Should return 201: "+w.Body.String())
+		var raw map[string]any
+		json.NewDecoder(w.Body).Decode(&raw)
+		if _, present := raw["max_conversation_participants"]; present {
+			t.Fatalf("response carries max_conversation_participants=%v, want the key absent", raw["max_conversation_participants"])
+		}
+
+		game, err := gameService.GetGame(context.Background(), int32(raw["id"].(float64)))
+		core.AssertNoError(t, err, "Should retrieve game")
+		core.AssertEqual(t, false, game.MaxConversationParticipants.Valid, "limit should be NULL in DB")
+	})
+
+	for _, tc := range []struct {
+		name  string
+		limit int16
+	}{{"below minimum", 1}, {"above maximum", 11}} {
+		t.Run("rejects a limit "+tc.name, func(t *testing.T) {
+			w := send(t, http.MethodPost, "/api/v1/games/", CreateGameRequest{
+				CommunityID:                 int32(fixtures.TestCommunity.ID),
+				Title:                       "Out Of Range Game",
+				Description:                 "Testing an out-of-range limit",
+				MaxConversationParticipants: limit(tc.limit),
+			})
+			core.AssertEqual(t, http.StatusUnprocessableEntity, w.Code, "Should return 422: "+w.Body.String())
+		})
+	}
+
+	t.Run("can be changed and cleared via update", func(t *testing.T) {
 		game, err := gameService.CreateGame(context.Background(), core.CreateGameRequest{
-			Title:                   "Toggle Test Game",
-			Description:             "Testing toggle",
-			GMUserID:                int32(fixtures.TestUser.ID),
-			CommunityID:             int32(fixtures.TestCommunity.ID),
-			AllowGroupConversations: true,
+			Title:                       "Update Limit Game",
+			Description:                 "Testing update",
+			GMUserID:                    int32(fixtures.TestUser.ID),
+			CommunityID:                 int32(fixtures.TestCommunity.ID),
+			MaxConversationParticipants: limit(2),
 		})
 		core.AssertNoError(t, err, "Game creation should succeed")
+		path := "/api/v1/games/" + strconv.Itoa(int(game.ID))
 
-		// Disable group conversations
-		requestBody := UpdateGameRequest{
-			Title:                   game.Title,
-			Description:             game.Description,
-			AllowGroupConversations: false,
-		}
-		bodyBytes, _ := json.Marshal(requestBody)
-		req := httptest.NewRequest(http.MethodPut, "/api/v1/games/"+strconv.Itoa(int(game.ID)), bytes.NewBuffer(bodyBytes))
-		req.Header.Set("Authorization", "Bearer "+accessToken)
-		req.Header.Set("Content-Type", "application/json")
-		w := httptest.NewRecorder()
-		router.ServeHTTP(w, req)
-
-		core.AssertEqual(t, http.StatusOK, w.Code, "Should return 200")
-		var response GameResponse
-		json.NewDecoder(w.Body).Decode(&response)
-		core.AssertEqual(t, false, response.AllowGroupConversations, "allow_group_conversations should be false after update")
-
+		w := send(t, http.MethodPut, path, UpdateGameRequest{
+			Title:                       game.Title,
+			Description:                 game.Description,
+			MaxConversationParticipants: limit(10),
+		})
+		core.AssertEqual(t, http.StatusOK, w.Code, "Should return 200: "+w.Body.String())
 		updated, err := gameService.GetGame(context.Background(), game.ID)
 		core.AssertNoError(t, err, "Should retrieve updated game")
-		core.AssertEqual(t, false, updated.AllowGroupConversations, "allow_group_conversations should be false in DB after update")
+		core.AssertEqual(t, int16(10), updated.MaxConversationParticipants.Int16, "limit should be 10 after update")
+
+		// Update is a full replace: omitting the key removes the limit.
+		w = send(t, http.MethodPut, path, UpdateGameRequest{
+			Title:       game.Title,
+			Description: game.Description,
+		})
+		core.AssertEqual(t, http.StatusOK, w.Code, "Should return 200: "+w.Body.String())
+		updated, err = gameService.GetGame(context.Background(), game.ID)
+		core.AssertNoError(t, err, "Should retrieve updated game")
+		core.AssertEqual(t, false, updated.MaxConversationParticipants.Valid, "limit should be cleared after update omits it")
 	})
 }
 
