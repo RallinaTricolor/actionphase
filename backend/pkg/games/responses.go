@@ -18,20 +18,21 @@ import (
 // caller entitled to see it at all, which is why there is no viewer-dependent
 // variant of this type the way there is for characters.
 type GameResponse struct {
-	ID                      int32          `json:"id"`
-	Title                   string         `json:"title"`
-	Description             string         `json:"description"`
-	GMUserID                int32          `json:"gm_user_id"`
-	State                   core.GameState `json:"state"`
-	Genre                   string         `json:"genre,omitempty"`
-	StartDate               *time.Time     `json:"start_date,omitempty"`
-	EndDate                 *time.Time     `json:"end_date,omitempty"`
-	RecruitmentDeadline     *time.Time     `json:"recruitment_deadline,omitempty"`
-	MaxPlayers              int32          `json:"max_players,omitempty"`
-	IsAnonymous             bool           `json:"is_anonymous"`
-	AutoAcceptAudience      bool           `json:"auto_accept_audience"`
-	AllowGroupConversations bool           `json:"allow_group_conversations"`
-	PortraitAvatars         bool           `json:"portrait_avatars"`
+	ID                  int32          `json:"id"`
+	Title               string         `json:"title"`
+	Description         string         `json:"description"`
+	GMUserID            int32          `json:"gm_user_id"`
+	State               core.GameState `json:"state"`
+	Genre               string         `json:"genre,omitempty"`
+	StartDate           *time.Time     `json:"start_date,omitempty"`
+	EndDate             *time.Time     `json:"end_date,omitempty"`
+	RecruitmentDeadline *time.Time     `json:"recruitment_deadline,omitempty"`
+	MaxPlayers          int32          `json:"max_players,omitempty"`
+	IsAnonymous         bool           `json:"is_anonymous"`
+	AutoAcceptAudience  bool           `json:"auto_accept_audience"`
+	// Absent means no limit. Counts characters, the creator's own included.
+	MaxConversationParticipants *int16 `json:"max_conversation_participants,omitempty" doc:"Most characters one private conversation may name, the creator's own included. Absent means no limit."`
+	PortraitAvatars             bool   `json:"portrait_avatars"`
 	// Whether the GM shares the results boards read-only (with the audience
 	// while the game runs, with everyone once it is a public archive). Lets a
 	// viewer's client offer the board without asking the board endpoints,
@@ -97,8 +98,8 @@ func (rd *GameWithDetailsResponse) Render(w http.ResponseWriter, r *http.Request
 //
 // Deliberately NOT GameResponse. The handler assigns exactly these seven
 // fields, so declaring the full game shape advertised 21 more that it never
-// sets -- and the four booleans among them (is_anonymous, auto_accept_audience,
-// allow_group_conversations, portrait_avatars) would marshal as `false`
+// sets -- and the three booleans among them (is_anonymous, auto_accept_audience,
+// portrait_avatars) would marshal as `false`
 // regardless of what the game has stored. A client that trusted the declared
 // type would read is_anonymous:false off a game that is anonymous.
 //
@@ -150,25 +151,26 @@ func (rd *GameApplicationResponse) Render(w http.ResponseWriter, r *http.Request
 // the base type has values -- embedding would silently change the wire shape
 // of two fields to make the Go read tidier.
 type EnrichedGameListItemResponse struct {
-	ID                      int32          `json:"id"`
-	Title                   string         `json:"title"`
-	Description             string         `json:"description"`
-	GMUserID                int32          `json:"gm_user_id"`
-	GMUsername              string         `json:"gm_username"`
-	State                   core.GameState `json:"state"`
-	Genre                   *string        `json:"genre,omitempty"`
-	StartDate               *time.Time     `json:"start_date,omitempty"`
-	EndDate                 *time.Time     `json:"end_date,omitempty"`
-	RecruitmentDeadline     *time.Time     `json:"recruitment_deadline,omitempty"`
-	MaxPlayers              *int32         `json:"max_players,omitempty"`
-	IsAnonymous             bool           `json:"is_anonymous"`
-	AutoAcceptAudience      bool           `json:"auto_accept_audience"`
-	AllowGroupConversations bool           `json:"allow_group_conversations"`
-	PortraitAvatars         bool           `json:"portrait_avatars"`
-	BannerURL               *string        `json:"banner_url,omitempty"`
-	CreatedAt               time.Time      `json:"created_at"`
-	UpdatedAt               time.Time      `json:"updated_at"`
-	CurrentPlayers          int32          `json:"current_players"`
+	ID                  int32          `json:"id"`
+	Title               string         `json:"title"`
+	Description         string         `json:"description"`
+	GMUserID            int32          `json:"gm_user_id"`
+	GMUsername          string         `json:"gm_username"`
+	State               core.GameState `json:"state"`
+	Genre               *string        `json:"genre,omitempty"`
+	StartDate           *time.Time     `json:"start_date,omitempty"`
+	EndDate             *time.Time     `json:"end_date,omitempty"`
+	RecruitmentDeadline *time.Time     `json:"recruitment_deadline,omitempty"`
+	MaxPlayers          *int32         `json:"max_players,omitempty"`
+	IsAnonymous         bool           `json:"is_anonymous"`
+	AutoAcceptAudience  bool           `json:"auto_accept_audience"`
+	// Absent means no limit. Counts characters, the creator's own included.
+	MaxConversationParticipants *int16    `json:"max_conversation_participants,omitempty" doc:"Most characters one private conversation may name, the creator's own included. Absent means no limit."`
+	PortraitAvatars             bool      `json:"portrait_avatars"`
+	BannerURL                   *string   `json:"banner_url,omitempty"`
+	CreatedAt                   time.Time `json:"created_at"`
+	UpdatedAt                   time.Time `json:"updated_at"`
+	CurrentPlayers              int32     `json:"current_players"`
 	// The viewer's relationship to this game. Absent for a signed-out caller.
 	//
 	// 'none' is NOT a member: the listing query emits it, but

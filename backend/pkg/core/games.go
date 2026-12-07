@@ -19,22 +19,23 @@ type GameListingFilters struct {
 // EnrichedGameListItem extends GameListItem with user context and urgency
 type EnrichedGameListItem struct {
 	// Base game fields
-	ID                      int32      `json:"id"`
-	Title                   string     `json:"title"`
-	Description             string     `json:"description"`
-	GMUserID                int32      `json:"gm_user_id"`
-	GMUsername              string     `json:"gm_username"`
-	State                   string     `json:"state"`
-	Genre                   *string    `json:"genre,omitempty"`
-	StartDate               *time.Time `json:"start_date,omitempty"`
-	EndDate                 *time.Time `json:"end_date,omitempty"`
-	RecruitmentDeadline     *time.Time `json:"recruitment_deadline,omitempty"`
-	MaxPlayers              *int32     `json:"max_players,omitempty"`
-	IsAnonymous             bool       `json:"is_anonymous"`
-	AutoAcceptAudience      bool       `json:"auto_accept_audience"`
-	AllowGroupConversations bool       `json:"allow_group_conversations"`
-	PortraitAvatars         bool       `json:"portrait_avatars"`
-	BannerURL               *string    `json:"banner_url,omitempty"`
+	ID                  int32      `json:"id"`
+	Title               string     `json:"title"`
+	Description         string     `json:"description"`
+	GMUserID            int32      `json:"gm_user_id"`
+	GMUsername          string     `json:"gm_username"`
+	State               string     `json:"state"`
+	Genre               *string    `json:"genre,omitempty"`
+	StartDate           *time.Time `json:"start_date,omitempty"`
+	EndDate             *time.Time `json:"end_date,omitempty"`
+	RecruitmentDeadline *time.Time `json:"recruitment_deadline,omitempty"`
+	MaxPlayers          *int32     `json:"max_players,omitempty"`
+	IsAnonymous         bool       `json:"is_anonymous"`
+	AutoAcceptAudience  bool       `json:"auto_accept_audience"`
+	// Nil means no limit. Counts characters, the creator's own included.
+	MaxConversationParticipants *int16  `json:"max_conversation_participants,omitempty"`
+	PortraitAvatars             bool    `json:"portrait_avatars"`
+	BannerURL                   *string `json:"banner_url,omitempty"`
 	// Nil for games predating communities (req 5). Absent means "no community",
 	// never community 0, so listings render nothing rather than a placeholder.
 	CommunityID    *int32    `json:"community_id,omitempty"`

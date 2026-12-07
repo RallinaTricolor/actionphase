@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { useTheme } from '../contexts/ThemeContext';
 import { tv, cn } from '../lib/theme/utils';
 import { Sun, Moon, Monitor, Contrast, Eye } from 'lucide-react';
@@ -6,6 +7,7 @@ import { Card, CardHeader, CardBody, CardFooter } from '../components/ui/Card';
 import { Input } from '../components/ui/Input';
 import { Alert } from '../components/ui/Alert';
 import { Badge } from '../components/ui/Badge';
+import { Slider } from '../components/ui/Slider';
 
 /**
  * ThemeTestPage - Demo page for testing the theme system
@@ -43,6 +45,7 @@ const demoButtonStyles = tv({
 
 export default function ThemeTestPage() {
   const { theme, setTheme, resolvedTheme } = useTheme();
+  const [sliderValue, setSliderValue] = useState(4);
 
   const themeOptions = [
     { value: 'light' as const, icon: Sun, label: 'Light' },
@@ -381,6 +384,22 @@ export default function ThemeTestPage() {
                   variant="error"
                   error="Invalid email address"
                 />
+              </div>
+            </div>
+
+            {/* Slider Component */}
+            <div>
+              <h3 className="text-lg font-semibold text-content-primary mb-3">Slider Component</h3>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <Slider
+                  label="Maximum participants"
+                  min={2}
+                  max={10}
+                  value={sliderValue}
+                  onChange={setSliderValue}
+                  helperText="Drag, or use the arrow keys"
+                />
+                <Slider label="Disabled" min={0} max={100} step={10} value={40} onChange={() => {}} disabled />
               </div>
             </div>
 

@@ -23,7 +23,7 @@ const BLANK_FORM_DATA: GameFormData = {
   end_date: '',
   is_anonymous: false,
   auto_accept_audience: false,
-  allow_group_conversations: true,
+  max_conversation_participants: '',
   portrait_avatars: true,
   scoreboard_enabled: false,
   common_room_open_day: '',
@@ -46,7 +46,7 @@ export function gameToFormData(game: GameWithDetails): GameFormData {
     end_date: game.end_date ? formatDateTimeLocal(game.end_date) : '',
     is_anonymous: game.is_anonymous || false,
     auto_accept_audience: game.auto_accept_audience || false,
-    allow_group_conversations: game.allow_group_conversations ?? true,
+    max_conversation_participants: game.max_conversation_participants ?? '',
     portrait_avatars: game.portrait_avatars ?? false,
     scoreboard_enabled: game.scoreboard_enabled ?? false,
     common_room_open_day: game.common_room_open_day ?? '',
@@ -207,7 +207,10 @@ export function useGameForm(initialData?: GameWithDetails) {
       recruitment_deadline: convertToISO8601(formData.recruitment_deadline) || undefined,
       is_anonymous: formData.is_anonymous,
       auto_accept_audience: formData.auto_accept_audience,
-      allow_group_conversations: formData.allow_group_conversations ?? true,
+      // Absent means no limit. Update is a full replace, so omitting it on an
+      // edit clears a limit the game had -- which is what '' means here.
+      max_conversation_participants:
+        formData.max_conversation_participants === '' ? undefined : Number(formData.max_conversation_participants),
       portrait_avatars: formData.portrait_avatars ?? false,
       scoreboard_enabled: formData.scoreboard_enabled ?? false,
       // undefined, not null, when there is no schedule. These are `*T` with

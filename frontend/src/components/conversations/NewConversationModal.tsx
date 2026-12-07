@@ -10,18 +10,27 @@ interface NewConversationModalProps {
   characters: Character[]; // User's controllable characters
   allCharacters: Character[]; // All game characters (from GameContext)
   isAnonymous: boolean;
-  allowGroupConversations: boolean;
+  /**
+   * The game's max_conversation_participants: the most characters one
+   * conversation may name, the sender's own included. Undefined means no
+   * limit; 2 means one-on-one only.
+   */
+  maxParticipants?: number;
   /**
    * Character IDs to pre-select as participants, e.g. when the modal was opened
    * from the envelope shortcut on a character sheet or profile. Only the first
-   * is used when the game disallows group conversations.
+   * is used when the game allows one-on-one conversations only.
    */
   initialParticipantIds?: number[];
   onClose: () => void;
   onConversationCreated: (conversationId: number) => void;
 }
 
-export function NewConversationModal({ gameId, characters, allCharacters, isAnonymous, allowGroupConversations, initialParticipantIds, onClose, onConversationCreated }: NewConversationModalProps) {
+export function NewConversationModal({ gameId, characters, allCharacters, isAnonymous, maxParticipants, initialParticipantIds, onClose, onConversationCreated }: NewConversationModalProps) {
+  // A cap of 2 leaves room for exactly one other character, so it keeps the
+  // single-select. Any other cap uses the checkbox list, minus the sender.
+  const allowGroupConversations = maxParticipants === undefined || maxParticipants > 2;
+  const maxOtherParticipants = maxParticipants === undefined ? undefined : maxParticipants - 1;
   const [title, setTitle] = useState('');
   const [yourCharacterId, setYourCharacterId] = useState<number | null>(null);
   const [selectedParticipants, setSelectedParticipants] = useState<Set<number>>(
@@ -32,6 +41,11 @@ export function NewConversationModal({ gameId, characters, allCharacters, isAnon
   );
   const [creating, setCreating] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const atParticipantCap =
+    maxOtherParticipants !== undefined && selectedParticipants.size >= maxOtherParticipants;
+  const overParticipantCap =
+    maxOtherParticipants !== undefined && selectedParticipants.size > maxOtherParticipants;
 
   // Debug logging
   logger.debug('NewConversationModal state', {
@@ -97,6 +111,11 @@ export function NewConversationModal({ gameId, characters, allCharacters, isAnon
 
     if (allowGroupConversations && selectedParticipants.size === 0) {
       setError('Please select at least one participant');
+      return;
+    }
+
+    if (allowGroupConversations && overParticipantCap) {
+      setError(`Please select at most ${maxOtherParticipants} participants`);
       return;
     }
 
@@ -201,7 +220,9 @@ export function NewConversationModal({ gameId, characters, allCharacters, isAnon
           {allowGroupConversations ? (
             <>
               <label className="block text-sm font-medium text-content-primary mb-2">
-                Participants (select at least 1)
+                {maxOtherParticipants === undefined
+                  ? 'Participants (select at least 1)'
+                  : `Participants (select up to ${maxOtherParticipants})`}
               </label>
               <div className="space-y-2 max-h-60 overflow-y-auto border border-theme-default rounded-md p-2">
                 {availableParticipants.length === 0 ? (
@@ -222,7 +243,7 @@ export function NewConversationModal({ gameId, characters, allCharacters, isAnon
                         id={`participant-${character.id}`}
                         checked={selectedParticipants.has(character.id)}
                         onChange={() => handleToggleParticipant(character.id)}
-                        disabled={creating}
+                        disabled={creating || (atParticipantCap && !selectedParticipants.has(character.id))}
                         className="mt-1"
                       />
                       <div className="flex-1">
@@ -241,6 +262,7 @@ export function NewConversationModal({ gameId, characters, allCharacters, isAnon
               {selectedParticipants.size > 0 && (
                 <p className="text-xs text-content-tertiary mt-2">
                   {selectedParticipants.size} participant{selectedParticipants.size !== 1 ? 's' : ''} selected
+                  {maxOtherParticipants !== undefined && ` (limit ${maxOtherParticipants})`}
                 </p>
               )}
             </>
@@ -274,7 +296,7 @@ export function NewConversationModal({ gameId, characters, allCharacters, isAnon
           <Button
             variant="primary"
             onClick={handleCreate}
-            disabled={creating || !title.trim() || !yourCharacterId || (allowGroupConversations ? selectedParticipants.size === 0 : !singleParticipant) || characters.length === 0}
+            disabled={creating || !title.trim() || !yourCharacterId || (allowGroupConversations ? selectedParticipants.size === 0 || overParticipantCap : !singleParticipant) || characters.length === 0}
             className="flex-1"
           >
             {creating ? 'Creating...' : 'Create Conversation'}

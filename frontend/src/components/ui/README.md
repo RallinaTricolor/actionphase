@@ -386,6 +386,46 @@ import { Toggle } from '@/components/ui';
 
 ---
 
+### Slider
+
+Labelled range input. A native `<input type="range">`, so keyboard support
+(arrows, Page Up/Down, Home/End) and screen-reader semantics come from the
+browser; the fill and thumb take `--color-interactive-primary` through
+`accent-color`, so it follows light and dark mode. The current value is shown
+right of the label in an `<output>`.
+
+**Import:**
+```tsx
+import { Slider } from '@/components/ui';
+```
+
+**Props:**
+- `value`: `number` - Current value (required)
+- `onChange`: `(value: number) => void` - Called with the new number (required)
+- `min`, `max`: `number` - Bounds (required)
+- `step`: `number` - Default `1`
+- `label`: `string` - Label above the track, associated with the input
+- `helpText`: `string` - Tooltip on a help icon next to the label
+- `helperText`: `string` - Secondary text under the track
+- `formatValue`: `(value: number) => ReactNode` - Formats the readout and the
+  end labels; a string result is also used as `aria-valuetext`
+- `showRange`: `boolean` - Show min/max under the track ends (default `true`)
+- All other input HTML attributes except `type`, e.g. `data-testid`, `disabled`
+
+**Example:**
+```tsx
+<Slider
+  label="Maximum participants"
+  min={2}
+  max={10}
+  value={max}
+  onChange={setMax}
+  formatValue={(n) => `${n} participants`}
+/>
+```
+
+---
+
 ### Textarea
 
 Multi-line text input with label, validation, and optional character count.

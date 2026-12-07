@@ -18,8 +18,10 @@ type Handler struct {
 
 // CreateConversationRequest represents the request body for creating a conversation
 type CreateConversationRequest struct {
-	Title        string  `json:"title" minLength:"1" maxLength:"255" doc:"Conversation title"`
-	CharacterIDs []int32 `json:"character_ids" doc:"Characters participating; at least two"`
+	Title string `json:"title" minLength:"1" maxLength:"255" doc:"Conversation title"`
+	// uniqueItems so a repeated id cannot count twice against the game's
+	// participant limit.
+	CharacterIDs []int32 `json:"character_ids" uniqueItems:"true" doc:"Characters participating, the creator's own included; at least two, at most the game's max_conversation_participants"`
 }
 
 // Resolve trims the title before validation, so a whitespace-only title is

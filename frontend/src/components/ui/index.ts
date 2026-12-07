@@ -67,6 +67,10 @@ export type { RadioProps } from './Radio';
 export { Toggle } from './Toggle';
 export type { ToggleProps, ToggleSize } from './Toggle';
 
+// Slider
+export { Slider } from './Slider';
+export type { SliderProps } from './Slider';
+
 // Textarea
 export { Textarea } from './Textarea';
 export type { TextareaProps, TextareaSize, TextareaVariant } from './Textarea';

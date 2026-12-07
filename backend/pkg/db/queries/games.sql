@@ -1,7 +1,7 @@
 -- name: CreateGame :one
 INSERT INTO games (
     title, description, gm_user_id, genre, start_date, end_date,
-    recruitment_deadline, max_players, is_anonymous, auto_accept_audience, allow_group_conversations, portrait_avatars, banner_url,
+    recruitment_deadline, max_players, is_anonymous, auto_accept_audience, max_conversation_participants, portrait_avatars, banner_url,
     common_room_open_day, common_room_open_time, common_room_close_day, common_room_close_time, schedule_timezone,
     scoreboard_enabled,
     -- Required by the application on every new game (req 5), though the column
@@ -41,7 +41,7 @@ RETURNING *;
 UPDATE games
 SET title = $2, description = $3, genre = $4, start_date = $5,
     end_date = $6, recruitment_deadline = $7, max_players = $8,
-    is_anonymous = $9, auto_accept_audience = $10, allow_group_conversations = $11, portrait_avatars = $12,
+    is_anonymous = $9, auto_accept_audience = $10, max_conversation_participants = $11, portrait_avatars = $12,
     banner_url = COALESCE($13, banner_url),
     -- Preserve-on-absent, like banner_url above and for the same reason: the
     -- caller passes a *int32 it can leave nil. It is NOT part of the full

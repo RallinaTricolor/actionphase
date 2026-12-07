@@ -213,10 +213,10 @@ export type UpdateGameStateRequest = components['schemas']['UpdateGameStateBody'
  *
  * Deliberately NOT `Game`. The endpoint sends id, title, description,
  * gm_user_id, state and the timestamps, and nothing else. It used to declare
- * the full GameResponse, so the four settings booleans
- * (`is_anonymous`, `auto_accept_audience`, `allow_group_conversations`,
- * `portrait_avatars`) read as `false` on every response regardless of what the
- * game had stored — a lie the generated types spread to every consumer.
+ * the full GameResponse, so the settings booleans (`is_anonymous`,
+ * `auto_accept_audience`, `portrait_avatars`) read as `false` on every response
+ * regardless of what the game had stored — a lie the generated types spread to
+ * every consumer.
  *
  * Refetch the game if you need its settings. Pinned on the Go side by
  * TestUpdateGameStateResponseMatchesWhatItSends.

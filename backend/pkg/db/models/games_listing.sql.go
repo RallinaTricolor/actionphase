@@ -156,7 +156,7 @@ SELECT
   g.max_players,
   g.is_anonymous,
   g.auto_accept_audience,
-  g.allow_group_conversations,
+  g.max_conversation_participants,
   g.portrait_avatars,
   g.banner_url,
   g.community_id,
@@ -289,33 +289,33 @@ type GetFilteredGamesParams struct {
 }
 
 type GetFilteredGamesRow struct {
-	ID                      int32              `json:"id"`
-	Title                   string             `json:"title"`
-	Description             string             `json:"description"`
-	GmUserID                int32              `json:"gm_user_id"`
-	GmUsername              string             `json:"gm_username"`
-	State                   string             `json:"state"`
-	Genre                   pgtype.Text        `json:"genre"`
-	StartDate               pgtype.Timestamptz `json:"start_date"`
-	EndDate                 pgtype.Timestamptz `json:"end_date"`
-	RecruitmentDeadline     pgtype.Timestamptz `json:"recruitment_deadline"`
-	MaxPlayers              pgtype.Int4        `json:"max_players"`
-	IsAnonymous             bool               `json:"is_anonymous"`
-	AutoAcceptAudience      bool               `json:"auto_accept_audience"`
-	AllowGroupConversations bool               `json:"allow_group_conversations"`
-	PortraitAvatars         bool               `json:"portrait_avatars"`
-	BannerUrl               pgtype.Text        `json:"banner_url"`
-	CommunityID             pgtype.Int4        `json:"community_id"`
-	CommunityName           pgtype.Text        `json:"community_name"`
-	CommunitySlug           pgtype.Text        `json:"community_slug"`
-	CreatedAt               pgtype.Timestamptz `json:"created_at"`
-	UpdatedAt               pgtype.Timestamptz `json:"updated_at"`
-	CurrentPlayers          int64              `json:"current_players"`
-	UserRelationship        interface{}        `json:"user_relationship"`
-	CurrentPhaseType        interface{}        `json:"current_phase_type"`
-	CurrentPhaseDeadline    pgtype.Timestamptz `json:"current_phase_deadline"`
-	DeadlineUrgency         string             `json:"deadline_urgency"`
-	HasRecentActivity       bool               `json:"has_recent_activity"`
+	ID                          int32              `json:"id"`
+	Title                       string             `json:"title"`
+	Description                 string             `json:"description"`
+	GmUserID                    int32              `json:"gm_user_id"`
+	GmUsername                  string             `json:"gm_username"`
+	State                       string             `json:"state"`
+	Genre                       pgtype.Text        `json:"genre"`
+	StartDate                   pgtype.Timestamptz `json:"start_date"`
+	EndDate                     pgtype.Timestamptz `json:"end_date"`
+	RecruitmentDeadline         pgtype.Timestamptz `json:"recruitment_deadline"`
+	MaxPlayers                  pgtype.Int4        `json:"max_players"`
+	IsAnonymous                 bool               `json:"is_anonymous"`
+	AutoAcceptAudience          bool               `json:"auto_accept_audience"`
+	MaxConversationParticipants pgtype.Int2        `json:"max_conversation_participants"`
+	PortraitAvatars             bool               `json:"portrait_avatars"`
+	BannerUrl                   pgtype.Text        `json:"banner_url"`
+	CommunityID                 pgtype.Int4        `json:"community_id"`
+	CommunityName               pgtype.Text        `json:"community_name"`
+	CommunitySlug               pgtype.Text        `json:"community_slug"`
+	CreatedAt                   pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt                   pgtype.Timestamptz `json:"updated_at"`
+	CurrentPlayers              int64              `json:"current_players"`
+	UserRelationship            interface{}        `json:"user_relationship"`
+	CurrentPhaseType            interface{}        `json:"current_phase_type"`
+	CurrentPhaseDeadline        pgtype.Timestamptz `json:"current_phase_deadline"`
+	DeadlineUrgency             string             `json:"deadline_urgency"`
+	HasRecentActivity           bool               `json:"has_recent_activity"`
 }
 
 // Get games with filters, sorting, and user participation enrichment
@@ -353,7 +353,7 @@ func (q *Queries) GetFilteredGames(ctx context.Context, arg GetFilteredGamesPara
 			&i.MaxPlayers,
 			&i.IsAnonymous,
 			&i.AutoAcceptAudience,
-			&i.AllowGroupConversations,
+			&i.MaxConversationParticipants,
 			&i.PortraitAvatars,
 			&i.BannerUrl,
 			&i.CommunityID,

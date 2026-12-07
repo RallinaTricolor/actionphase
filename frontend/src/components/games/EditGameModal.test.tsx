@@ -32,7 +32,6 @@ describe('EditGameModal', () => {
     end_date: '2026-12-31T23:59:00Z',
     is_anonymous: false,
     auto_accept_audience: false,
-    allow_group_conversations: false,
     portrait_avatars: false,
     share_gm_board: false,
     scoreboard_enabled: false,
@@ -569,7 +568,6 @@ describe('EditGameModal', () => {
           end_date: expect.any(String),
           is_anonymous: true,
           auto_accept_audience: true,
-          allow_group_conversations: expect.any(Boolean),
           portrait_avatars: expect.any(Boolean),
           scoreboard_enabled: false,
         });
