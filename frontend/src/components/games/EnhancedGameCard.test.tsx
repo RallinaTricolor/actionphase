@@ -25,7 +25,6 @@ describe('EnhancedGameCard', () => {
     updated_at: '2025-01-01T00:00:00Z',
     is_anonymous: false,
     auto_accept_audience: false,
-    allow_group_conversations: false,
     portrait_avatars: false,
   };
 

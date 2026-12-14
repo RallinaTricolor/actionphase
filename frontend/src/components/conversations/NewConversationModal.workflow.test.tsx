@@ -101,7 +101,6 @@ describe('NewConversationModal', () => {
           characters={userCharacters}
           allCharacters={allCharacters}
           isAnonymous={false}
-          allowGroupConversations={true}
           onClose={mockOnClose}
           onConversationCreated={mockOnConversationCreated}
         />
@@ -121,7 +120,6 @@ describe('NewConversationModal', () => {
           characters={userCharacters}
           allCharacters={allCharacters}
           isAnonymous={false}
-          allowGroupConversations={true}
           onClose={mockOnClose}
           onConversationCreated={mockOnConversationCreated}
         />
@@ -144,7 +142,6 @@ describe('NewConversationModal', () => {
           characters={userCharacters}
           allCharacters={allCharacters}
           isAnonymous={false}
-          allowGroupConversations={true}
           onClose={mockOnClose}
           onConversationCreated={mockOnConversationCreated}
         />
@@ -164,7 +161,6 @@ describe('NewConversationModal', () => {
           characters={userCharacters}
           allCharacters={allCharacters}
           isAnonymous={false}
-          allowGroupConversations={true}
           onClose={mockOnClose}
           onConversationCreated={mockOnConversationCreated}
         />
@@ -184,7 +180,6 @@ describe('NewConversationModal', () => {
           characters={singleCharacter}
           allCharacters={allCharacters}
           isAnonymous={false}
-          allowGroupConversations={true}
           onClose={mockOnClose}
           onConversationCreated={mockOnConversationCreated}
         />
@@ -208,7 +203,6 @@ describe('NewConversationModal', () => {
           characters={singleCharacter}
           allCharacters={allCharacters}
           isAnonymous={true}
-          allowGroupConversations={true}
           onClose={mockOnClose}
           onConversationCreated={mockOnConversationCreated}
         />
@@ -224,7 +218,6 @@ describe('NewConversationModal', () => {
           characters={[]}
           allCharacters={allCharacters}
           isAnonymous={false}
-          allowGroupConversations={true}
           onClose={mockOnClose}
           onConversationCreated={mockOnConversationCreated}
         />
@@ -240,7 +233,6 @@ describe('NewConversationModal', () => {
           characters={userCharacters}
           allCharacters={allCharacters}
           isAnonymous={false}
-          allowGroupConversations={true}
           onClose={mockOnClose}
           onConversationCreated={mockOnConversationCreated}
         />
@@ -256,7 +248,6 @@ describe('NewConversationModal', () => {
           characters={userCharacters}
           allCharacters={allCharacters}
           isAnonymous={false}
-          allowGroupConversations={true}
           onClose={mockOnClose}
           onConversationCreated={mockOnConversationCreated}
         />
@@ -288,7 +279,6 @@ describe('NewConversationModal', () => {
           characters={singleCharacter}
           allCharacters={singleCharacter} // Only Alice in the game
           isAnonymous={false}
-          allowGroupConversations={true}
           onClose={mockOnClose}
           onConversationCreated={mockOnConversationCreated}
         />
@@ -309,7 +299,6 @@ describe('NewConversationModal', () => {
           characters={userCharacters}
           allCharacters={allCharacters}
           isAnonymous={false}
-          allowGroupConversations={true}
           onClose={mockOnClose}
           onConversationCreated={mockOnConversationCreated}
         />
@@ -329,7 +318,6 @@ describe('NewConversationModal', () => {
           characters={userCharacters}
           allCharacters={allCharacters}
           isAnonymous={false}
-          allowGroupConversations={true}
           onClose={mockOnClose}
           onConversationCreated={mockOnConversationCreated}
         />
@@ -349,7 +337,6 @@ describe('NewConversationModal', () => {
           characters={userCharacters}
           allCharacters={allCharacters}
           isAnonymous={false}
-          allowGroupConversations={true}
           onClose={mockOnClose}
           onConversationCreated={mockOnConversationCreated}
         />
@@ -382,7 +369,6 @@ describe('NewConversationModal', () => {
           characters={userCharacters}
           allCharacters={allCharacters}
           isAnonymous={false}
-          allowGroupConversations={true}
           onClose={mockOnClose}
           onConversationCreated={mockOnConversationCreated}
         />
@@ -412,7 +398,6 @@ describe('NewConversationModal', () => {
           characters={userCharacters}
           allCharacters={allCharacters}
           isAnonymous={false}
-          allowGroupConversations={true}
           onClose={mockOnClose}
           onConversationCreated={mockOnConversationCreated}
         />
@@ -441,7 +426,6 @@ describe('NewConversationModal', () => {
           characters={userCharacters}
           allCharacters={allCharacters}
           isAnonymous={false}
-          allowGroupConversations={true}
           onClose={mockOnClose}
           onConversationCreated={mockOnConversationCreated}
         />
@@ -470,7 +454,6 @@ describe('NewConversationModal', () => {
           characters={userCharacters}
           allCharacters={allCharacters}
           isAnonymous={false}
-          allowGroupConversations={true}
           onClose={mockOnClose}
           onConversationCreated={mockOnConversationCreated}
         />
@@ -499,7 +482,6 @@ describe('NewConversationModal', () => {
           characters={userCharacters}
           allCharacters={allCharacters}
           isAnonymous={false}
-          allowGroupConversations={true}
           onClose={mockOnClose}
           onConversationCreated={mockOnConversationCreated}
         />
@@ -532,7 +514,6 @@ describe('NewConversationModal', () => {
           characters={userCharacters}
           allCharacters={allCharacters}
           isAnonymous={false}
-          allowGroupConversations={true}
           onClose={mockOnClose}
           onConversationCreated={mockOnConversationCreated}
         />
@@ -583,7 +564,6 @@ describe('NewConversationModal', () => {
           characters={userCharacters}
           allCharacters={allCharacters}
           isAnonymous={false}
-          allowGroupConversations={true}
           onClose={mockOnClose}
           onConversationCreated={mockOnConversationCreated}
         />
@@ -636,7 +616,6 @@ describe('NewConversationModal', () => {
           characters={userCharacters}
           allCharacters={allCharacters}
           isAnonymous={false}
-          allowGroupConversations={true}
           onClose={mockOnClose}
           onConversationCreated={mockOnConversationCreated}
         />
@@ -685,7 +664,6 @@ describe('NewConversationModal', () => {
           characters={userCharacters}
           allCharacters={allCharacters}
           isAnonymous={false}
-          allowGroupConversations={true}
           onClose={mockOnClose}
           onConversationCreated={mockOnConversationCreated}
         />
@@ -725,7 +703,6 @@ describe('NewConversationModal', () => {
           characters={userCharacters}
           allCharacters={allCharacters}
           isAnonymous={false}
-          allowGroupConversations={true}
           onClose={mockOnClose}
           onConversationCreated={mockOnConversationCreated}
         />
@@ -747,7 +724,6 @@ describe('NewConversationModal', () => {
           characters={userCharacters}
           allCharacters={allCharacters}
           isAnonymous={false}
-          allowGroupConversations={true}
           onClose={mockOnClose}
           onConversationCreated={mockOnConversationCreated}
         />
@@ -786,7 +762,6 @@ describe('NewConversationModal', () => {
           characters={userCharacters}
           allCharacters={allCharacters}
           isAnonymous={false}
-          allowGroupConversations={true}
           onClose={mockOnClose}
           onConversationCreated={mockOnConversationCreated}
         />
@@ -840,7 +815,6 @@ describe('NewConversationModal', () => {
           characters={userCharacters}
           allCharacters={allCharacters}
           isAnonymous={false}
-          allowGroupConversations={true}
           onClose={mockOnClose}
           onConversationCreated={mockOnConversationCreated}
         />
@@ -879,7 +853,6 @@ describe('NewConversationModal', () => {
           characters={userCharacters}
           allCharacters={allCharacters}
           isAnonymous={false}
-          allowGroupConversations={true}
           onClose={mockOnClose}
           onConversationCreated={mockOnConversationCreated}
         />
@@ -899,7 +872,6 @@ describe('NewConversationModal', () => {
           characters={userCharacters}
           allCharacters={allCharacters}
           isAnonymous={false}
-          allowGroupConversations={true}
           onClose={mockOnClose}
           onConversationCreated={mockOnConversationCreated}
         />
@@ -929,7 +901,6 @@ describe('NewConversationModal', () => {
           characters={[]}
           allCharacters={allCharacters}
           isAnonymous={false}
-          allowGroupConversations={true}
           onClose={mockOnClose}
           onConversationCreated={mockOnConversationCreated}
         />
@@ -949,7 +920,6 @@ describe('NewConversationModal', () => {
           characters={userCharacters}
           allCharacters={allCharacters}
           isAnonymous={false}
-          allowGroupConversations={true}
           onClose={mockOnClose}
           onConversationCreated={mockOnConversationCreated}
         />
@@ -977,7 +947,6 @@ describe('NewConversationModal', () => {
           characters={userCharacters}
           allCharacters={allCharacters}
           isAnonymous={false}
-          allowGroupConversations={true}
           onClose={mockOnClose}
           onConversationCreated={mockOnConversationCreated}
         />
@@ -995,7 +964,6 @@ describe('NewConversationModal', () => {
           characters={userCharacters}
           allCharacters={allCharacters}
           isAnonymous={false}
-          allowGroupConversations={true}
           onClose={mockOnClose}
           onConversationCreated={mockOnConversationCreated}
         />
@@ -1008,7 +976,7 @@ describe('NewConversationModal', () => {
     })
   })
 
-  describe('Group Conversations Disabled (allowGroupConversations=false)', () => {
+  describe('One-on-one only (maxParticipants=2)', () => {
     it('renders a single Select dropdown instead of checkboxes', () => {
       renderWithProviders(
         <NewConversationModal
@@ -1016,7 +984,7 @@ describe('NewConversationModal', () => {
           characters={userCharacters}
           allCharacters={allCharacters}
           isAnonymous={false}
-          allowGroupConversations={false}
+          maxParticipants={2}
           onClose={mockOnClose}
           onConversationCreated={mockOnConversationCreated}
         />
@@ -1038,7 +1006,7 @@ describe('NewConversationModal', () => {
           characters={userCharacters}
           allCharacters={allCharacters}
           isAnonymous={false}
-          allowGroupConversations={false}
+          maxParticipants={2}
           onClose={mockOnClose}
           onConversationCreated={mockOnConversationCreated}
         />
@@ -1055,7 +1023,7 @@ describe('NewConversationModal', () => {
           characters={[userCharacters[0]]}
           allCharacters={allCharacters}
           isAnonymous={false}
-          allowGroupConversations={false}
+          maxParticipants={2}
           onClose={mockOnClose}
           onConversationCreated={mockOnConversationCreated}
         />
@@ -1076,7 +1044,7 @@ describe('NewConversationModal', () => {
           characters={[userCharacters[0]]}
           allCharacters={allCharacters}
           isAnonymous={false}
-          allowGroupConversations={false}
+          maxParticipants={2}
           onClose={mockOnClose}
           onConversationCreated={mockOnConversationCreated}
         />
@@ -1119,7 +1087,7 @@ describe('NewConversationModal', () => {
           characters={[userCharacters[0]]}
           allCharacters={allCharacters}
           isAnonymous={false}
-          allowGroupConversations={false}
+          maxParticipants={2}
           onClose={mockOnClose}
           onConversationCreated={mockOnConversationCreated}
         />

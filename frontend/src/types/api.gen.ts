@@ -4823,7 +4823,7 @@ export interface components {
             slug: string;
         };
         CreateConversationRequest: {
-            /** @description Characters participating; at least two */
+            /** @description Characters participating, the creator's own included; at least two, at most the game's max_conversation_participants */
             character_ids: number[] | null;
             /** @description Conversation title */
             title: string;
@@ -4882,7 +4882,6 @@ export interface components {
             reason?: string;
         };
         CreateGameBody: {
-            allow_group_conversations?: boolean;
             auto_accept_audience?: boolean;
             banner_url?: string;
             /** Format: int32 */
@@ -4897,6 +4896,11 @@ export interface components {
             end_date?: string;
             genre?: string;
             is_anonymous?: boolean;
+            /**
+             * Format: int32
+             * @description Most characters one private conversation may name, the creator's own included. Absent means no limit.
+             */
+            max_conversation_participants?: number;
             /** Format: int32 */
             max_players?: number;
             portrait_avatars?: boolean;
@@ -5207,7 +5211,6 @@ export interface components {
             count: number;
         };
         EnrichedGameListItemResponse: {
-            allow_group_conversations: boolean;
             auto_accept_audience: boolean;
             banner_url?: string;
             /** Format: date-time */
@@ -5231,6 +5234,11 @@ export interface components {
             /** Format: int32 */
             id: number;
             is_anonymous: boolean;
+            /**
+             * Format: int32
+             * @description Most characters one private conversation may name, the creator's own included. Absent means no limit.
+             */
+            max_conversation_participants?: number;
             /** Format: int32 */
             max_players?: number;
             portrait_avatars: boolean;
@@ -5478,7 +5486,6 @@ export interface components {
             user_id: number;
         };
         GameResponse: {
-            allow_group_conversations: boolean;
             auto_accept_audience: boolean;
             banner_url?: string;
             character_sheet?: components["schemas"]["CharacterSheetConfig"];
@@ -5501,6 +5508,11 @@ export interface components {
             /** Format: int32 */
             id: number;
             is_anonymous: boolean;
+            /**
+             * Format: int32
+             * @description Most characters one private conversation may name, the creator's own included. Absent means no limit.
+             */
+            max_conversation_participants?: number;
             /** Format: int32 */
             max_players?: number;
             portrait_avatars: boolean;
@@ -5543,7 +5555,6 @@ export interface components {
             updated_at: string;
         };
         GameWithDetailsResponse: {
-            allow_group_conversations: boolean;
             auto_accept_audience: boolean;
             banner_url?: string;
             character_sheet?: components["schemas"]["CharacterSheetConfig"];
@@ -5571,6 +5582,11 @@ export interface components {
             /** Format: int32 */
             id: number;
             is_anonymous: boolean;
+            /**
+             * Format: int32
+             * @description Most characters one private conversation may name, the creator's own included. Absent means no limit.
+             */
+            max_conversation_participants?: number;
             /** Format: int32 */
             max_players?: number;
             portrait_avatars: boolean;
@@ -6874,7 +6890,6 @@ export interface components {
             field_value?: string;
         };
         UpdateGameBody: {
-            allow_group_conversations?: boolean;
             auto_accept_audience?: boolean;
             banner_url?: string;
             /** Format: int32 */
@@ -6890,6 +6905,11 @@ export interface components {
             end_date?: string;
             genre?: string;
             is_anonymous?: boolean;
+            /**
+             * Format: int32
+             * @description Most characters one private conversation may name, the creator's own included. Absent means no limit.
+             */
+            max_conversation_participants?: number;
             /** Format: int32 */
             max_players?: number;
             portrait_avatars?: boolean;

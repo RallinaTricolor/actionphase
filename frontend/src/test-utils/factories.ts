@@ -280,10 +280,11 @@ export function makeConversation(overrides: Partial<Conversation> = {}): Convers
 /**
  * A game as the detail endpoint returns it.
  *
- * The four fields fixtures kept omitting are `allow_group_conversations`,
- * `auto_accept_audience`, `portrait_avatars` and `current_players`: all plain
- * non-omitempty fields, so the key is always present. The first three are
- * settings that default false; `current_players` is a computed count.
+ * The three fields fixtures kept omitting are `auto_accept_audience`,
+ * `portrait_avatars` and `current_players`: all plain non-omitempty fields, so
+ * the key is always present. The first two are settings that default false;
+ * `current_players` is a computed count. `max_conversation_participants` is
+ * omitempty and absent here, meaning no limit.
  * `share_gm_board` (results board sharing) and `scoreboard_enabled` also
  * default false.
  *
@@ -302,7 +303,6 @@ export function makeGameWithDetails(
     gm_user_id: 1,
     state: 'in_progress',
     is_anonymous: false,
-    allow_group_conversations: false,
     auto_accept_audience: false,
     portrait_avatars: false,
     share_gm_board: false,
@@ -564,7 +564,6 @@ export function makeGameListItem(
     current_players: 1,
     is_anonymous: false,
     auto_accept_audience: false,
-    allow_group_conversations: true,
     portrait_avatars: false,
     has_recent_activity: false,
     deadline_urgency: 'normal',

@@ -35,7 +35,6 @@ function renderModal(props: Partial<Parameters<typeof NewConversationModal>[0]> 
       characters={[mine]}
       allCharacters={[mine, vesper, other]}
       isAnonymous={false}
-      allowGroupConversations
       onClose={vi.fn()}
       onConversationCreated={vi.fn()}
       {...props}
@@ -73,9 +72,9 @@ describe('NewConversationModal pre-selected participants', () => {
     expect(onConversationCreated).toHaveBeenCalledWith(99);
   });
 
-  it('selects the pre-selected participant in the dropdown when group conversations are off', async () => {
+  it('selects the pre-selected participant in the dropdown when the game allows one-on-one only', async () => {
     const user = userEvent.setup({ delay: null });
-    renderModal({ initialParticipantIds: [42], allowGroupConversations: false });
+    renderModal({ initialParticipantIds: [42], maxParticipants: 2 });
 
     expect(screen.getByLabelText(/participant/i)).toHaveValue('42');
 
@@ -88,6 +87,69 @@ describe('NewConversationModal pre-selected participants', () => {
         character_ids: [10, 42],
       })
     );
+  });
+
+  describe('participant limit', () => {
+    const wren = character({ id: 44, name: 'Wren' });
+
+    it('disables unselected participants once the limit is reached, counting the sender', async () => {
+      const user = userEvent.setup({ delay: null });
+      // 3 participants = the sender plus 2 others.
+      renderModal({ maxParticipants: 3, allCharacters: [mine, vesper, other, wren] });
+
+      expect(screen.getByText('Participants (select up to 2)')).toBeInTheDocument();
+
+      await user.click(screen.getByRole('checkbox', { name: /vesper/i }));
+      expect(screen.getByRole('checkbox', { name: /wren/i })).toBeEnabled();
+      await user.click(screen.getByRole('checkbox', { name: /juno/i }));
+
+      expect(screen.getByRole('checkbox', { name: /wren/i })).toBeDisabled();
+      // Selected ones stay enabled so they can be deselected.
+      expect(screen.getByRole('checkbox', { name: /vesper/i })).toBeEnabled();
+      expect(screen.getByText(/2 participants selected \(limit 2\)/)).toBeInTheDocument();
+
+      await user.click(screen.getByRole('checkbox', { name: /juno/i }));
+      expect(screen.getByRole('checkbox', { name: /wren/i })).toBeEnabled();
+    });
+
+    it('sends the sender plus the selected participants up to the limit', async () => {
+      const user = userEvent.setup({ delay: null });
+      renderModal({ maxParticipants: 3, allCharacters: [mine, vesper, other, wren] });
+
+      await user.type(screen.getByLabelText(/conversation title/i), 'Trio');
+      await user.click(screen.getByRole('checkbox', { name: /vesper/i }));
+      await user.click(screen.getByRole('checkbox', { name: /wren/i }));
+      await user.click(screen.getByRole('button', { name: 'Create Conversation' }));
+
+      await waitFor(() =>
+        expect(mockCreate).toHaveBeenCalledWith(7, { title: 'Trio', character_ids: [10, 42, 44] })
+      );
+    });
+
+    it('blocks creating when a pre-selection already exceeds the limit', async () => {
+      const user = userEvent.setup({ delay: null });
+      renderModal({
+        maxParticipants: 3,
+        allCharacters: [mine, vesper, other, wren],
+        initialParticipantIds: [42, 43, 44],
+      });
+
+      await user.type(screen.getByLabelText(/conversation title/i), 'Crowd');
+      expect(screen.getByRole('button', { name: 'Create Conversation' })).toBeDisabled();
+
+      await user.click(screen.getByRole('checkbox', { name: /wren/i }));
+      expect(screen.getByRole('button', { name: 'Create Conversation' })).toBeEnabled();
+    });
+
+    it('applies no cap when the game has no limit', async () => {
+      const user = userEvent.setup({ delay: null });
+      renderModal({ allCharacters: [mine, vesper, other, wren] });
+
+      expect(screen.getByText('Participants (select at least 1)')).toBeInTheDocument();
+      await user.click(screen.getByRole('checkbox', { name: /vesper/i }));
+      await user.click(screen.getByRole('checkbox', { name: /juno/i }));
+      expect(screen.getByRole('checkbox', { name: /wren/i })).toBeEnabled();
+    });
   });
 
   it('starts with nothing selected when no pre-selection is given', () => {

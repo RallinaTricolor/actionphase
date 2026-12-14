@@ -1915,13 +1915,14 @@ components:
             additionalProperties: false
             properties:
                 character_ids:
-                    description: Characters participating; at least two
+                    description: Characters participating, the creator's own included; at least two, at most the game's max_conversation_participants
                     items:
                         format: int32
                         type: integer
                     type:
                         - array
                         - "null"
+                    uniqueItems: true
                 title:
                     description: Conversation title
                     maxLength: 255
@@ -2042,8 +2043,6 @@ components:
         CreateGameBody:
             additionalProperties: false
             properties:
-                allow_group_conversations:
-                    type: boolean
                 auto_accept_audience:
                     type: boolean
                 banner_url:
@@ -2075,6 +2074,12 @@ components:
                     type: string
                 is_anonymous:
                     type: boolean
+                max_conversation_participants:
+                    description: Most characters one private conversation may name, the creator's own included. Absent means no limit.
+                    format: int32
+                    maximum: 10
+                    minimum: 2
+                    type: integer
                 max_players:
                     format: int32
                     type: integer
@@ -2719,8 +2724,6 @@ components:
         EnrichedGameListItemResponse:
             additionalProperties: false
             properties:
-                allow_group_conversations:
-                    type: boolean
                 auto_accept_audience:
                     type: boolean
                 banner_url:
@@ -2764,6 +2767,10 @@ components:
                     type: integer
                 is_anonymous:
                     type: boolean
+                max_conversation_participants:
+                    description: Most characters one private conversation may name, the creator's own included. Absent means no limit.
+                    format: int32
+                    type: integer
                 max_players:
                     format: int32
                     type: integer
@@ -2809,7 +2816,6 @@ components:
                 - state
                 - is_anonymous
                 - auto_accept_audience
-                - allow_group_conversations
                 - portrait_avatars
                 - created_at
                 - updated_at
@@ -3307,8 +3313,6 @@ components:
         GameResponse:
             additionalProperties: false
             properties:
-                allow_group_conversations:
-                    type: boolean
                 auto_accept_audience:
                     type: boolean
                 banner_url:
@@ -3346,6 +3350,10 @@ components:
                     type: integer
                 is_anonymous:
                     type: boolean
+                max_conversation_participants:
+                    description: Most characters one private conversation may name, the creator's own included. Absent means no limit.
+                    format: int32
+                    type: integer
                 max_players:
                     format: int32
                     type: integer
@@ -3394,7 +3402,6 @@ components:
                 - state
                 - is_anonymous
                 - auto_accept_audience
-                - allow_group_conversations
                 - portrait_avatars
                 - share_gm_board
                 - scoreboard_enabled
@@ -3444,8 +3451,6 @@ components:
         GameWithDetailsResponse:
             additionalProperties: false
             properties:
-                allow_group_conversations:
-                    type: boolean
                 auto_accept_audience:
                     type: boolean
                 banner_url:
@@ -3492,6 +3497,10 @@ components:
                     type: integer
                 is_anonymous:
                     type: boolean
+                max_conversation_participants:
+                    description: Most characters one private conversation may name, the creator's own included. Absent means no limit.
+                    format: int32
+                    type: integer
                 max_players:
                     format: int32
                     type: integer
@@ -3541,7 +3550,6 @@ components:
                 - state
                 - is_anonymous
                 - auto_accept_audience
-                - allow_group_conversations
                 - portrait_avatars
                 - share_gm_board
                 - scoreboard_enabled
@@ -5998,8 +6006,6 @@ components:
         UpdateGameBody:
             additionalProperties: false
             properties:
-                allow_group_conversations:
-                    type: boolean
                 auto_accept_audience:
                     type: boolean
                 banner_url:
@@ -6032,6 +6038,12 @@ components:
                     type: string
                 is_anonymous:
                     type: boolean
+                max_conversation_participants:
+                    description: Most characters one private conversation may name, the creator's own included. Absent means no limit.
+                    format: int32
+                    maximum: 10
+                    minimum: 2
+                    type: integer
                 max_players:
                     format: int32
                     type: integer

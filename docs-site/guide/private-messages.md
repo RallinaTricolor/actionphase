@@ -11,7 +11,7 @@ From the **Messages** tab of the game, click **+ New**:
 3. Give the conversation a title (required).
 4. Write your first message and send.
 
-You can message any character in the game — other player characters, NPCs, or the GM's characters — but not your own character. If the game has group conversations enabled, you can include multiple recipients in a single conversation.
+You can message any character in the game — other player characters, NPCs, or the GM's characters — but not your own character. You can include several recipients in one conversation, up to the game's conversation size limit if the GM has set one. The limit counts your own character too, so once you reach it the remaining characters can't be selected.
 
 ## Reading Messages
 

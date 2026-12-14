@@ -51,7 +51,7 @@ Games are organized in specific ID ranges to prevent conflicts:
 |-------|---------|-------------|
 | 164-168 | Framework tests | Common room, mentions, notifications |
 | 300-338 | Workflow tests | Applications, lifecycle, character management |
-| 350-355 | Dedicated worker games | Isolated per-worker test games |
+| 350-356 | Dedicated worker games | Isolated per-worker test games (356: conversation participant limit of 3) |
 | 600-610 | Common room tests | Parallel common-room.spec.ts tests |
 | 700-727 | Single-feature specs | One game (or a few) per spec, from deep threading (700) to the scoreboard (722-727). `FIXTURE_GAMES` names each |
 

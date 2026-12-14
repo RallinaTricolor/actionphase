@@ -462,9 +462,9 @@ func TestUpdateGameStateResponseMatchesWhatItSends(t *testing.T) {
 	}
 	if ref == "#/components/schemas/GameResponse" {
 		t.Fatal("PUT /games/{gameID}/state still declares GameResponse, but " +
-			"humaUpdateGameState assigns only 7 of its 28 fields -- the four " +
+			"humaUpdateGameState assigns only 7 of its 28 fields -- the three " +
 			"booleans (is_anonymous, auto_accept_audience, " +
-			"allow_group_conversations, portrait_avatars) serialize as false " +
+			"portrait_avatars) serialize as false " +
 			"regardless of what the game has stored, so the spec tells every " +
 			"client something the server never promised")
 	}

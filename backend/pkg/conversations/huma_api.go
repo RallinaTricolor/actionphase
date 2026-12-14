@@ -3,6 +3,7 @@ package conversations
 import (
 	"context"
 	"errors"
+	"fmt"
 	"net/http"
 
 	"github.com/danielgtaylor/huma/v2"
@@ -327,8 +328,12 @@ func (h *Handler) createConversation(ctx context.Context, in *createConversation
 		h.App.Logger.Error("No game in context")
 		return nil, huma.Error500InternalServerError("Failed to create conversation")
 	}
-	if !game.AllowGroupConversations && len(in.Body.CharacterIDs) > 2 {
-		return nil, huma.Error400BadRequest("group conversations are not allowed in this game")
+	// The cap counts characters, the creator's own included, and binds the GM
+	// too. It is checked only here: participants are fixed at creation, so a
+	// conversation made before the GM lowered the cap is left as it is.
+	if limit := game.MaxConversationParticipants; limit.Valid && len(in.Body.CharacterIDs) > int(limit.Int16) {
+		return nil, huma.Error400BadRequest(fmt.Sprintf(
+			"conversations in this game are limited to %d participants", limit.Int16))
 	}
 
 	if err := h.rejectUnseeableHiddenParticipants(ctx, game, userID, authUser.IsAdmin, in.Body.CharacterIDs); err != nil {

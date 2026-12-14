@@ -559,23 +559,25 @@ type CreateGameRequest struct {
 	// CommunityID is required on every new game (req 5). The column is
 	// nullable only so pre-community games stay valid; nothing creates a
 	// community-less game any more.
-	CommunityID             int32
-	Genre                   string
-	StartDate               *time.Time
-	EndDate                 *time.Time
-	RecruitmentDeadline     *time.Time
-	MaxPlayers              int32
-	IsAnonymous             bool
-	AutoAcceptAudience      bool
-	AllowGroupConversations bool
-	PortraitAvatars         bool
-	ScoreboardEnabled       bool
-	BannerURL               *string
-	CommonRoomOpenDay       *int16
-	CommonRoomOpenTime      *string // "HH:MM"
-	CommonRoomCloseDay      *int16
-	CommonRoomCloseTime     *string // "HH:MM"
-	ScheduleTimezone        *string // IANA timezone name, e.g. "America/New_York"
+	CommunityID         int32
+	Genre               string
+	StartDate           *time.Time
+	EndDate             *time.Time
+	RecruitmentDeadline *time.Time
+	MaxPlayers          int32
+	IsAnonymous         bool
+	AutoAcceptAudience  bool
+	// MaxConversationParticipants caps the characters one private conversation
+	// may name, the creator's own included. Nil means no limit; otherwise 2-10.
+	MaxConversationParticipants *int16
+	PortraitAvatars             bool
+	ScoreboardEnabled           bool
+	BannerURL                   *string
+	CommonRoomOpenDay           *int16
+	CommonRoomOpenTime          *string // "HH:MM"
+	CommonRoomCloseDay          *int16
+	CommonRoomCloseTime         *string // "HH:MM"
+	ScheduleTimezone            *string // IANA timezone name, e.g. "America/New_York"
 }
 
 // UpdateGameRequest represents the parameters needed to update an existing game
@@ -587,23 +589,25 @@ type UpdateGameRequest struct {
 	// field is preserve-on-absent, unlike the rest of this struct: nil means
 	// "leave the community alone", not "clear it". Only honoured while the game
 	// is in setup (decision 4).
-	CommunityID             *int32
-	Genre                   string
-	StartDate               *time.Time
-	EndDate                 *time.Time
-	RecruitmentDeadline     *time.Time
-	MaxPlayers              int32
-	IsAnonymous             bool
-	AutoAcceptAudience      bool
-	AllowGroupConversations bool
-	PortraitAvatars         bool
-	ScoreboardEnabled       bool
-	BannerURL               *string
-	CommonRoomOpenDay       *int16
-	CommonRoomOpenTime      *string // "HH:MM"
-	CommonRoomCloseDay      *int16
-	CommonRoomCloseTime     *string // "HH:MM"
-	ScheduleTimezone        *string // IANA timezone name, e.g. "America/New_York"
+	CommunityID         *int32
+	Genre               string
+	StartDate           *time.Time
+	EndDate             *time.Time
+	RecruitmentDeadline *time.Time
+	MaxPlayers          int32
+	IsAnonymous         bool
+	AutoAcceptAudience  bool
+	// MaxConversationParticipants caps the characters one private conversation
+	// may name, the creator's own included. Nil means no limit; otherwise 2-10.
+	MaxConversationParticipants *int16
+	PortraitAvatars             bool
+	ScoreboardEnabled           bool
+	BannerURL                   *string
+	CommonRoomOpenDay           *int16
+	CommonRoomOpenTime          *string // "HH:MM"
+	CommonRoomCloseDay          *int16
+	CommonRoomCloseTime         *string // "HH:MM"
+	ScheduleTimezone            *string // IANA timezone name, e.g. "America/New_York"
 }
 
 // ScoreboardServiceInterface computes a game's scoreboard and stores its setup.

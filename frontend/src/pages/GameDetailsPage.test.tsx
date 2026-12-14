@@ -21,7 +21,6 @@ describe('GameDetailsPage', () => {
     current_players: 2,
     is_anonymous: false,
     auto_accept_audience: false,
-    allow_group_conversations: false,
     portrait_avatars: false,
     share_gm_board: false,
     scoreboard_enabled: false,

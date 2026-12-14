@@ -14,7 +14,7 @@ SELECT
   g.max_players,
   g.is_anonymous,
   g.auto_accept_audience,
-  g.allow_group_conversations,
+  g.max_conversation_participants,
   g.portrait_avatars,
   g.banner_url,
   g.community_id,

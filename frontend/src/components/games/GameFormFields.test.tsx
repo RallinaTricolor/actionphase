@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, fireEvent } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { GameFormFields } from './GameFormFields';
 import { findFirstInvalidTab } from './gameFormTabs';
@@ -16,7 +16,7 @@ const baseFormData: GameFormData = {
   end_date: '',
   is_anonymous: false,
   auto_accept_audience: false,
-  allow_group_conversations: true,
+  max_conversation_participants: '',
   portrait_avatars: true,
   community_id: '',
   common_room_open_day: '',
@@ -54,13 +54,67 @@ function renderFields({
 }
 
 describe('GameFormFields', () => {
+  describe('Conversation size limit', () => {
+    it('hides the slider while there is no limit', () => {
+      renderFields({ activeTab: 'game-form-rules' });
+
+      expect(screen.getByRole('switch', { name: /limit conversation size/i })).toHaveAttribute('aria-checked', 'false');
+      expect(screen.queryByTestId('max-conversation-participants-slider')).not.toBeInTheDocument();
+    });
+
+    it('turning the limit on starts it at 2', async () => {
+      const onChange = vi.fn();
+      renderFields({ activeTab: 'game-form-rules', onChange });
+
+      await userEvent.click(screen.getByRole('switch', { name: /limit conversation size/i }));
+      expect(onChange).toHaveBeenCalledWith('max_conversation_participants', 2);
+    });
+
+    it('shows the slider at the saved limit, bounded 2-10', () => {
+      renderFields({
+        activeTab: 'game-form-rules',
+        formData: { ...baseFormData, max_conversation_participants: 5 },
+      });
+
+      const slider = screen.getByLabelText('Maximum participants');
+      expect(slider).toHaveValue('5');
+      expect(slider).toHaveAttribute('min', '2');
+      expect(slider).toHaveAttribute('max', '10');
+      expect(screen.getByText('5 participants')).toBeInTheDocument();
+    });
+
+    it('moving the slider reports the new limit', () => {
+      const onChange = vi.fn();
+      renderFields({
+        activeTab: 'game-form-rules',
+        onChange,
+        formData: { ...baseFormData, max_conversation_participants: 5 },
+      });
+
+      fireEvent.change(screen.getByLabelText('Maximum participants'), { target: { value: '8' } });
+      expect(onChange).toHaveBeenCalledWith('max_conversation_participants', 8);
+    });
+
+    it('turning the limit off clears it', async () => {
+      const onChange = vi.fn();
+      renderFields({
+        activeTab: 'game-form-rules',
+        onChange,
+        formData: { ...baseFormData, max_conversation_participants: 5 },
+      });
+
+      await userEvent.click(screen.getByRole('switch', { name: /limit conversation size/i }));
+      expect(onChange).toHaveBeenCalledWith('max_conversation_participants', '');
+    });
+  });
+
   describe('Checkbox labels', () => {
     it('shows clean label text without parenthetical clarifications', () => {
       renderFields({ activeTab: 'game-form-rules' });
 
       expect(screen.getAllByText('Anonymous Mode').length).toBeGreaterThan(0);
       expect(screen.getAllByText('Auto-Accept Audience Members').length).toBeGreaterThan(0);
-      expect(screen.getAllByText('Allow Group Conversations').length).toBeGreaterThan(0);
+      expect(screen.getAllByText('Limit Conversation Size').length).toBeGreaterThan(0);
     });
   });
 
@@ -83,15 +137,6 @@ describe('GameFormFields', () => {
       expect(tooltipTexts.some((t) => /automatically approved/i.test(t))).toBe(true);
     });
 
-    it('renders help tooltip for Allow Group Conversations', () => {
-      renderFields({ activeTab: 'game-form-rules' });
-
-      const tooltips = screen.getAllByRole('tooltip');
-      const tooltipTexts = tooltips.map((t) => t.textContent ?? '');
-
-      expect(tooltipTexts.some((t) => /3 or more participants/i.test(t))).toBe(true);
-    });
-
     it('renders help tooltip for Avatar Style explaining both options', () => {
       renderFields({ activeTab: 'game-form-appearance' });
 
@@ -101,14 +146,15 @@ describe('GameFormFields', () => {
       expect(tooltipTexts.some((t) => /circular/i.test(t) && /portrait/i.test(t))).toBe(true);
     });
 
-    it('renders exactly five setting tooltips across the Rules and Appearance tabs', () => {
-      // Four settings tooltips on Rules, one avatar-style tooltip on Appearance.
+    it('renders exactly four setting tooltips across the Rules and Appearance tabs', () => {
+      // Three settings tooltips on Rules, one avatar-style tooltip on Appearance.
+      // (The conversation size limit explains itself inline on its Toggle.)
       // Counted per tab rather than in one pass: role queries respect the
       // accessibility tree, and a `hidden` panel is excluded from it — the
       // tooltips are in the DOM (see the inactive-panel test below) but not
       // reachable by role while their tab is closed.
       const { unmount } = renderFields({ activeTab: 'game-form-rules' });
-      expect(screen.getAllByRole('tooltip')).toHaveLength(4);
+      expect(screen.getAllByRole('tooltip')).toHaveLength(3);
       unmount();
 
       renderFields({ activeTab: 'game-form-appearance' });

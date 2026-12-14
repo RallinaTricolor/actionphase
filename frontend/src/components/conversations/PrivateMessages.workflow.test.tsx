@@ -52,7 +52,6 @@ describe('PrivateMessages', () => {
           gameId={1}
           characters={mockCharacters}
           isAnonymous={false}
-          allowGroupConversations={true}
           currentPhaseType="action"
         />
       , { gameId: 1 });
@@ -71,7 +70,6 @@ describe('PrivateMessages', () => {
           gameId={1}
           characters={mockCharacters}
           isAnonymous={false}
-          allowGroupConversations={true}
           currentPhaseType="common_room"
         />
       , { gameId: 1 });
@@ -90,7 +88,6 @@ describe('PrivateMessages', () => {
           gameId={1}
           characters={mockCharacters}
           isAnonymous={false}
-          allowGroupConversations={true}
           currentPhaseType="results"
         />
       , { gameId: 1 });
@@ -107,7 +104,6 @@ describe('PrivateMessages', () => {
           gameId={1}
           characters={mockCharacters}
           isAnonymous={false}
-          allowGroupConversations={true}
           currentPhaseType="action"
         />
       , { gameId: 1 });
@@ -124,7 +120,6 @@ describe('PrivateMessages', () => {
           gameId={1}
           characters={mockCharacters}
           isAnonymous={false}
-          allowGroupConversations={true}
           currentPhaseType="common_room"
         />
       , { gameId: 1 });
@@ -141,7 +136,6 @@ describe('PrivateMessages', () => {
           gameId={1}
           characters={mockCharacters}
           isAnonymous={false}
-          allowGroupConversations={true}
           currentPhaseType="interlude"
         />
       , { gameId: 1 });
@@ -160,7 +154,6 @@ describe('PrivateMessages', () => {
           gameId={1}
           characters={mockCharacters}
           isAnonymous={false}
-          allowGroupConversations={true}
           currentPhaseType={undefined}
         />
       , { gameId: 1 });
@@ -180,7 +173,6 @@ describe('PrivateMessages', () => {
           gameId={1}
           characters={mockCharacters}
           isAnonymous={false}
-          allowGroupConversations={true}
           currentPhaseType="common_room"
         />
       , { gameId: 1 });
@@ -196,7 +188,6 @@ describe('PrivateMessages', () => {
           gameId={1}
           characters={mockCharacters}
           isAnonymous={false}
-          allowGroupConversations={true}
           currentPhaseType="common_room"
         />
       , { gameId: 1 });
@@ -236,7 +227,6 @@ describe('PrivateMessages', () => {
           gameId={1}
           characters={mockCharacters}
           isAnonymous={false}
-          allowGroupConversations={true}
           currentPhaseType="common_room"
         />
       , { gameId: 1 });
@@ -273,7 +263,6 @@ describe('PrivateMessages', () => {
           gameId={1}
           characters={mockCharacters}
           isAnonymous={false}
-          allowGroupConversations={true}
           currentPhaseType="common_room"
         />
       , { gameId: 1 });
@@ -321,7 +310,6 @@ describe('PrivateMessages', () => {
           gameId={1}
           characters={mockCharacters}
           isAnonymous={false}
-          allowGroupConversations={true}
           currentPhaseType="common_room"
         />
       , { gameId: 1 });
@@ -359,7 +347,6 @@ describe('PrivateMessages', () => {
           gameId={1}
           characters={mockCharacters}
           isAnonymous={false}
-          allowGroupConversations={true}
           currentPhaseType="common_room"
         />
       , { gameId: 1 });
@@ -405,7 +392,6 @@ describe('PrivateMessages', () => {
           gameId={1}
           characters={mockCharacters}
           isAnonymous={false}
-          allowGroupConversations={true}
           currentPhaseType="common_room"
         />
       , { gameId: 1 });
@@ -465,7 +451,6 @@ describe('PrivateMessages', () => {
           gameId={1}
           characters={mockCharacters}
           isAnonymous={false}
-          allowGroupConversations={true}
           currentPhaseType="common_room"
         />,
         { gameId: 1, initialEntries: ['/?tab=messages&conversation=42'] }
@@ -483,7 +468,6 @@ describe('PrivateMessages', () => {
           gameId={1}
           characters={mockCharacters}
           isAnonymous={false}
-          allowGroupConversations={true}
           currentPhaseType="common_room"
         />,
         { gameId: 1 }
@@ -518,7 +502,6 @@ describe('PrivateMessages', () => {
           gameId={1}
           characters={mockCharacters}
           isAnonymous={false}
-          allowGroupConversations={true}
           currentPhaseType="common_room"
         />,
         { gameId: 1 }
@@ -564,7 +547,6 @@ describe('PrivateMessages', () => {
             gameId={1}
             characters={mockCharacters}
             isAnonymous={false}
-            allowGroupConversations={true}
             currentPhaseType="common_room"
           />,
           { gameId: 1, initialEntries: ['/?tab=messages'] }
@@ -653,7 +635,6 @@ describe('PrivateMessages', () => {
           gameId={1}
           characters={mockCharacters}
           isAnonymous={false}
-          allowGroupConversations={true}
           currentPhaseType="common_room"
         />,
         { gameId: 1, initialEntries: ['/?tab=messages&conversation=42'] }
@@ -679,7 +660,6 @@ describe('PrivateMessages', () => {
           gameId={1}
           characters={mockCharacters}
           isAnonymous={false}
-          allowGroupConversations={true}
           currentPhaseType="common_room"
         />
       , { gameId: 1 });
@@ -695,7 +675,6 @@ describe('PrivateMessages', () => {
           gameId={1}
           characters={mockCharacters}
           isAnonymous={false}
-          allowGroupConversations={true}
           currentPhaseType="common_room"
         />
       , { gameId: 1 });

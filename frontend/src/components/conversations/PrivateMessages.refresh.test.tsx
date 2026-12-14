@@ -57,7 +57,6 @@ function renderWithNotificationLink(conversationId: number) {
         gameId={7}
         characters={[]}
         isAnonymous={false}
-        allowGroupConversations
         currentPhaseType="common_room"
       />
     </MemoryRouter>

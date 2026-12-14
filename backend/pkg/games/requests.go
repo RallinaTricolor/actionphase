@@ -30,40 +30,40 @@ type CreateGameRequest struct {
 	RecruitmentDeadline *core.LocalDateTime `json:"recruitment_deadline,omitempty"`
 	MaxPlayers          int32               `json:"max_players,omitempty"`
 	// Required on create (req 5); see the huma createGameBody twin.
-	CommunityID             int32   `json:"community_id"`
-	IsAnonymous             bool    `json:"is_anonymous"`
-	AutoAcceptAudience      bool    `json:"auto_accept_audience"`
-	AllowGroupConversations bool    `json:"allow_group_conversations"`
-	PortraitAvatars         bool    `json:"portrait_avatars"`
-	ScoreboardEnabled       bool    `json:"scoreboard_enabled"`
-	BannerURL               *string `json:"banner_url,omitempty"`
-	CommonRoomOpenDay       *int16  `json:"common_room_open_day,omitempty"`
-	CommonRoomOpenTime      *string `json:"common_room_open_time,omitempty"`
-	CommonRoomCloseDay      *int16  `json:"common_room_close_day,omitempty"`
-	CommonRoomCloseTime     *string `json:"common_room_close_time,omitempty"`
-	ScheduleTimezone        *string `json:"schedule_timezone,omitempty"`
+	CommunityID                 int32   `json:"community_id"`
+	IsAnonymous                 bool    `json:"is_anonymous"`
+	AutoAcceptAudience          bool    `json:"auto_accept_audience"`
+	MaxConversationParticipants *int16  `json:"max_conversation_participants,omitempty"`
+	PortraitAvatars             bool    `json:"portrait_avatars"`
+	ScoreboardEnabled           bool    `json:"scoreboard_enabled"`
+	BannerURL                   *string `json:"banner_url,omitempty"`
+	CommonRoomOpenDay           *int16  `json:"common_room_open_day,omitempty"`
+	CommonRoomOpenTime          *string `json:"common_room_open_time,omitempty"`
+	CommonRoomCloseDay          *int16  `json:"common_room_close_day,omitempty"`
+	CommonRoomCloseTime         *string `json:"common_room_close_time,omitempty"`
+	ScheduleTimezone            *string `json:"schedule_timezone,omitempty"`
 }
 
 // UpdateGameRequest represents the request to update game details
 type UpdateGameRequest struct {
-	Title                   string     `json:"title"`
-	Description             string     `json:"description"`
-	Genre                   string     `json:"genre,omitempty"`
-	StartDate               *time.Time `json:"start_date,omitempty"`
-	EndDate                 *time.Time `json:"end_date,omitempty"`
-	RecruitmentDeadline     *time.Time `json:"recruitment_deadline,omitempty"`
-	MaxPlayers              int32      `json:"max_players,omitempty"`
-	IsAnonymous             bool       `json:"is_anonymous"`
-	AutoAcceptAudience      bool       `json:"auto_accept_audience"`
-	AllowGroupConversations bool       `json:"allow_group_conversations"`
-	PortraitAvatars         bool       `json:"portrait_avatars"`
-	ScoreboardEnabled       bool       `json:"scoreboard_enabled"`
-	BannerURL               *string    `json:"banner_url,omitempty"`
-	CommonRoomOpenDay       *int16     `json:"common_room_open_day,omitempty"`
-	CommonRoomOpenTime      *string    `json:"common_room_open_time,omitempty"`
-	CommonRoomCloseDay      *int16     `json:"common_room_close_day,omitempty"`
-	CommonRoomCloseTime     *string    `json:"common_room_close_time,omitempty"`
-	ScheduleTimezone        *string    `json:"schedule_timezone,omitempty"`
+	Title                       string     `json:"title"`
+	Description                 string     `json:"description"`
+	Genre                       string     `json:"genre,omitempty"`
+	StartDate                   *time.Time `json:"start_date,omitempty"`
+	EndDate                     *time.Time `json:"end_date,omitempty"`
+	RecruitmentDeadline         *time.Time `json:"recruitment_deadline,omitempty"`
+	MaxPlayers                  int32      `json:"max_players,omitempty"`
+	IsAnonymous                 bool       `json:"is_anonymous"`
+	AutoAcceptAudience          bool       `json:"auto_accept_audience"`
+	MaxConversationParticipants *int16     `json:"max_conversation_participants,omitempty"`
+	PortraitAvatars             bool       `json:"portrait_avatars"`
+	ScoreboardEnabled           bool       `json:"scoreboard_enabled"`
+	BannerURL                   *string    `json:"banner_url,omitempty"`
+	CommonRoomOpenDay           *int16     `json:"common_room_open_day,omitempty"`
+	CommonRoomOpenTime          *string    `json:"common_room_open_time,omitempty"`
+	CommonRoomCloseDay          *int16     `json:"common_room_close_day,omitempty"`
+	CommonRoomCloseTime         *string    `json:"common_room_close_time,omitempty"`
+	ScheduleTimezone            *string    `json:"schedule_timezone,omitempty"`
 	// EndTime has no counterpart here — see the huma updateGameBody for why
 	// this one takes RFC3339 where create also accepts datetime-local.
 }

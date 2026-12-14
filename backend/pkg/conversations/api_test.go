@@ -237,9 +237,11 @@ func TestConversationAPI_CreateConversation(t *testing.T) {
 	})
 }
 
-// TestConversationAPI_CreateConversation_GroupRestriction tests that the allow_group_conversations
-// setting is enforced when creating conversations.
-func TestConversationAPI_CreateConversation_GroupRestriction(t *testing.T) {
+// TestConversationAPI_CreateConversation_ParticipantLimit tests that the game's
+// max_conversation_participants is enforced when creating conversations: it
+// counts characters (the creator's own included), binds the GM too, and a
+// repeated id cannot be used to pad the count.
+func TestConversationAPI_CreateConversation_ParticipantLimit(t *testing.T) {
 	testDB := core.NewTestDatabase(t)
 	defer testDB.Close()
 	defer testDB.CleanupTables(t, "conversations", "characters", "games", "users")
@@ -247,34 +249,33 @@ func TestConversationAPI_CreateConversation_GroupRestriction(t *testing.T) {
 	app := core.NewTestApp(testDB.Pool)
 	router := setupConversationAPITestRouter(app, testDB)
 
-	player1 := testDB.CreateTestUser(t, "player1r", "player1r@example.com")
-	player2 := testDB.CreateTestUser(t, "player2r", "player2r@example.com")
-	player3 := testDB.CreateTestUser(t, "player3r", "player3r@example.com")
 	gm := testDB.CreateTestUser(t, "gmr", "gmr@example.com")
-
-	player1Token, err := core.CreateTestJWTTokenForUser(app, player1)
-	core.AssertNoError(t, err, "Should create player1 token")
+	gmToken, err := core.CreateTestJWTTokenForUser(app, gm)
+	core.AssertNoError(t, err, "Should create gm token")
 
 	gameService := &db.GameService{DB: testDB.Pool, Logger: app.ObsLogger}
 	characterService := &db.CharacterService{DB: testDB.Pool, Logger: app.ObsLogger}
 	phaseService := &phasesvc.PhaseService{DB: testDB.Pool, Logger: app.ObsLogger}
 
-	// Create game and immediately disable group conversations
-	game := testDB.CreateTestGame(t, int32(gm.ID), "No Group Convos Game")
-	_, err = gameService.UpdateGame(context.Background(), core.UpdateGameRequest{
-		ID:                      game.ID,
-		Title:                   game.Title,
-		Description:             game.Description,
-		AllowGroupConversations: false,
-	})
-	core.AssertNoError(t, err, "Should update game to disable group conversations")
+	game := testDB.CreateTestGame(t, int32(gm.ID), "Participant Limit Game")
 
-	_, err = gameService.AddGameParticipant(context.Background(), game.ID, int32(player1.ID), "player")
-	core.AssertNoError(t, err, "Should add player1")
-	_, err = gameService.AddGameParticipant(context.Background(), game.ID, int32(player2.ID), "player")
-	core.AssertNoError(t, err, "Should add player2")
-	_, err = gameService.AddGameParticipant(context.Background(), game.ID, int32(player3.ID), "player")
-	core.AssertNoError(t, err, "Should add player3")
+	var player1Token string
+	var chars []int32
+	for i := 1; i <= 4; i++ {
+		player := testDB.CreateTestUser(t, fmt.Sprintf("player%dr", i), fmt.Sprintf("player%dr@example.com", i))
+		if i == 1 {
+			player1Token, err = core.CreateTestJWTTokenForUser(app, player)
+			core.AssertNoError(t, err, "Should create player1 token")
+		}
+		_, err = gameService.AddGameParticipant(context.Background(), game.ID, int32(player.ID), "player")
+		core.AssertNoError(t, err, "Should add player")
+		char, err := characterService.CreateCharacter(context.Background(), db.CreateCharacterRequest{
+			GameID: game.ID, UserID: int32Ptr(int32(player.ID)),
+			Name: fmt.Sprintf("Char %d", i), CharacterType: "player_character",
+		})
+		core.AssertNoError(t, err, "Should create character")
+		chars = append(chars, char.ID)
+	}
 
 	phase, err := phaseService.CreatePhase(context.Background(), core.CreatePhaseRequest{
 		GameID: game.ID, PhaseType: "common_room", PhaseNumber: 1,
@@ -284,53 +285,71 @@ func TestConversationAPI_CreateConversation_GroupRestriction(t *testing.T) {
 	err = phaseService.ActivatePhase(context.Background(), phase.ID, int32(gm.ID))
 	core.AssertNoError(t, err, "Should activate phase")
 
-	char1, err := characterService.CreateCharacter(context.Background(), db.CreateCharacterRequest{
-		GameID: game.ID, UserID: int32Ptr(int32(player1.ID)),
-		Name: "Char 1", CharacterType: "player_character",
-	})
-	core.AssertNoError(t, err, "Should create char1")
-	char2, err := characterService.CreateCharacter(context.Background(), db.CreateCharacterRequest{
-		GameID: game.ID, UserID: int32Ptr(int32(player2.ID)),
-		Name: "Char 2", CharacterType: "player_character",
-	})
-	core.AssertNoError(t, err, "Should create char2")
-	char3, err := characterService.CreateCharacter(context.Background(), db.CreateCharacterRequest{
-		GameID: game.ID, UserID: int32Ptr(int32(player3.ID)),
-		Name: "Char 3", CharacterType: "player_character",
-	})
-	core.AssertNoError(t, err, "Should create char3")
-
-	t.Run("rejects 3-participant conversation when group conversations disabled", func(t *testing.T) {
-		reqBody := CreateConversationRequest{
-			Title:        "Group Chat",
-			CharacterIDs: []int32{char1.ID, char2.ID, char3.ID},
-		}
-		reqJSON, _ := json.Marshal(reqBody)
+	setLimit := func(t *testing.T, limit *int16) {
+		t.Helper()
+		_, err := gameService.UpdateGame(context.Background(), core.UpdateGameRequest{
+			ID:                          game.ID,
+			Title:                       game.Title,
+			Description:                 game.Description,
+			MaxConversationParticipants: limit,
+		})
+		core.AssertNoError(t, err, "Should update participant limit")
+	}
+	create := func(t *testing.T, token string, ids ...int32) *httptest.ResponseRecorder {
+		t.Helper()
+		reqJSON, _ := json.Marshal(CreateConversationRequest{Title: "Chat", CharacterIDs: ids})
 		req := httptest.NewRequest("POST", fmt.Sprintf("/api/v1/games/%d/conversations", game.ID), bytes.NewBuffer(reqJSON))
 		req.Header.Set("Content-Type", "application/json")
-		req.Header.Set("Authorization", "Bearer "+player1Token)
-
+		req.Header.Set("Authorization", "Bearer "+token)
 		rec := httptest.NewRecorder()
 		router.ServeHTTP(rec, req)
+		return rec
+	}
+	limit := func(n int16) *int16 { return &n }
 
+	t.Run("limit of 2 allows a direct conversation", func(t *testing.T) {
+		setLimit(t, limit(2))
+		rec := create(t, player1Token, chars[0], chars[1])
+		assert.Equal(t, http.StatusCreated, rec.Code, rec.Body.String())
+	})
+
+	t.Run("limit of 2 rejects 3 participants", func(t *testing.T) {
+		setLimit(t, limit(2))
+		rec := create(t, player1Token, chars[0], chars[1], chars[2])
 		assert.Equal(t, http.StatusBadRequest, rec.Code)
-		assert.Contains(t, rec.Body.String(), "Group conversations are not allowed")
+		assert.Contains(t, rec.Body.String(), "limited to 2 participants")
 	})
 
-	t.Run("allows 2-participant conversation when group conversations disabled", func(t *testing.T) {
-		reqBody := CreateConversationRequest{
-			Title:        "Direct Message",
-			CharacterIDs: []int32{char1.ID, char2.ID},
-		}
-		reqJSON, _ := json.Marshal(reqBody)
-		req := httptest.NewRequest("POST", fmt.Sprintf("/api/v1/games/%d/conversations", game.ID), bytes.NewBuffer(reqJSON))
-		req.Header.Set("Content-Type", "application/json")
-		req.Header.Set("Authorization", "Bearer "+player1Token)
+	t.Run("limit of 3 allows exactly 3 participants", func(t *testing.T) {
+		setLimit(t, limit(3))
+		rec := create(t, player1Token, chars[0], chars[1], chars[2])
+		assert.Equal(t, http.StatusCreated, rec.Code, rec.Body.String())
+	})
 
-		rec := httptest.NewRecorder()
-		router.ServeHTTP(rec, req)
+	t.Run("limit of 3 rejects 4 participants", func(t *testing.T) {
+		setLimit(t, limit(3))
+		rec := create(t, player1Token, chars...)
+		assert.Equal(t, http.StatusBadRequest, rec.Code)
+		assert.Contains(t, rec.Body.String(), "limited to 3 participants")
+	})
 
-		assert.Equal(t, http.StatusCreated, rec.Code)
+	t.Run("limit binds the GM too", func(t *testing.T) {
+		setLimit(t, limit(3))
+		rec := create(t, gmToken, chars...)
+		assert.Equal(t, http.StatusBadRequest, rec.Code)
+		assert.Contains(t, rec.Body.String(), "limited to 3 participants")
+	})
+
+	t.Run("no limit allows 4 participants", func(t *testing.T) {
+		setLimit(t, nil)
+		rec := create(t, player1Token, chars...)
+		assert.Equal(t, http.StatusCreated, rec.Code, rec.Body.String())
+	})
+
+	t.Run("repeated character id is rejected", func(t *testing.T) {
+		setLimit(t, limit(3))
+		rec := create(t, player1Token, chars[0], chars[0], chars[1])
+		assert.Equal(t, http.StatusUnprocessableEntity, rec.Code, rec.Body.String())
 	})
 }
 

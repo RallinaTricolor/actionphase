@@ -69,7 +69,6 @@ function renderMessages(entry: string, currentPhaseType = 'common_room') {
         gameId={7}
         characters={[]}
         isAnonymous={false}
-        allowGroupConversations
         currentPhaseType={currentPhaseType}
       />
     </MemoryRouter>
